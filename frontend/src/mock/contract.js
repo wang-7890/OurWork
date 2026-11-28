@@ -1018,5 +1018,174 @@ export default [
         submittedAt
       })
     }
+  },
+
+  // 4.1+ 我的裁决记录（问题2：仅自己提交过裁决的合约）
+  {
+    url: '/api/verdicts/my',
+    method: 'get',
+    response: ({ query, headers }) => {
+      const viewer = findUserByToken(headers)
+
+      if (!viewer) {
+        return fail(401, '未登录或登录已过期')
+      }
+
+      const page = Math.max(1, Number(query.page) || 1)
+      const size = Math.min(50, Math.max(1, Number(query.size) || 10))
+
+      const records = contracts
+        .filter((contract) => {
+          const extras = extrasMap[contract.contractId]
+          const votes = getAllVotes(contract.contractId, extras)
+          return votes.some((item) => item.userId === viewer.userId)
+        })
+        .sort((a, b) => b.contractId - a.contractId)
+        .map((contract) => {
+          const extras = extrasMap[contract.contractId]
+          const votes = getAllVotes(contract.contractId, extras)
+          const myVote = votes.find((item) => item.userId === viewer.userId)
+
+          return {
+            contractId: contract.contractId,
+            title: contract.title,
+            category: contract.category,
+            deposit: contract.deposit,
+            deadline: contract.deadline,
+            ownerNickname: contract.ownerNickname,
+            status: contract.status,
+            myVote: {
+              verdict: myVote?.verdict,
+              comment: myVote?.comment,
+              votedAt: myVote?.votedAt
+            }
+          }
+        })
+
+      const start = (page - 1) * size
+
+      return success({
+        total: records.length,
+        page,
+        size,
+        records: records.slice(start, start + size)
+      })
+    }
+  },
+
+  // 问题1：管理员兜底裁决 - 无见证人的待裁决合约列表
+  {
+    url: '/api/admin/verdicts/pending',
+    method: 'get',
+    response: ({ query, headers }) => {
+      const viewer = findUserByToken(headers)
+
+      if (!viewer) {
+        return fail(401, '未登录或登录已过期')
+      }
+
+      if (viewer.role !== 'ADMIN') {
+        return fail(403, '无操作权限')
+      }
+
+      const page = Math.max(1, Number(query.page) || 1)
+      const size = Math.min(50, Math.max(1, Number(query.size) || 10))
+
+      const records = contracts
+        .filter((contract) => {
+          const extras = extrasMap[contract.contractId]
+          const witnesses = getAllWitnesses(contract.contractId, extras)
+          return contract.status === 'VOTING' && witnesses.length === 0
+        })
+        .map((contract) => {
+          const extras = extrasMap[contract.contractId]
+
+          return {
+            contractId: contract.contractId,
+            title: contract.title,
+            category: contract.category,
+            deposit: contract.deposit,
+            deadline: contract.deadline,
+            votingStartedAt: contract.votingStartedAt,
+            owner: {
+              userId: contract.ownerUserId,
+              nickname: contract.ownerNickname
+            },
+            proofSubmitted:
+              proofStore[contract.contractId]?.proofSubmitted ??
+              extras?.proofSubmitted ??
+              false,
+            proofText:
+              proofStore[contract.contractId]?.proofText ??
+              extras?.proofText ??
+              null,
+            submittedAt:
+              proofStore[contract.contractId]?.submittedAt ??
+              extras?.submittedAt ??
+              null,
+            voteSummary: { success: 0, fail: 0, total: 0 }
+          }
+        })
+
+      const start = (page - 1) * size
+
+      return success({
+        total: records.length,
+        page,
+        size,
+        records: records.slice(start, start + size)
+      })
+    }
+  },
+
+  // 问题1：管理员兜底裁决 - 对无见证人合约直接裁决并结算
+  {
+    url: /\/api\/admin\/contracts\/\d+\/verdict$/,
+    method: 'post',
+    response: ({ url, body, headers }) => {
+      const contractId = Number(url.split('/').slice(-2, -1)[0])
+      const contract = contracts.find((item) => item.contractId === contractId)
+
+      if (!contract) {
+        return fail(404, '合约不存在')
+      }
+
+      const viewer = findUserByToken(headers)
+
+      if (!viewer) {
+        return fail(401, '未登录或登录已过期')
+      }
+
+      if (viewer.role !== 'ADMIN') {
+        return fail(403, '无操作权限')
+      }
+
+      if (contract.status !== 'VOTING') {
+        return fail(409, '合约不在待裁决状态，无法兜底裁决')
+      }
+
+      const extras = extrasMap[contract.contractId]
+      const witnesses = getAllWitnesses(contract.contractId, extras)
+
+      if (witnesses.length > 0) {
+        return fail(409, '该合约已配置见证人，应由见证人投票裁决')
+      }
+
+      const verdict = body?.verdict
+
+      if (!['SUCCESS', 'FAIL'].includes(verdict)) {
+        return fail(400, '裁决结果不正确')
+      }
+
+      const result = verdict === 'SUCCESS' ? 'SUCCESS' : 'FAILED'
+      contract.status = result
+      contract.settleResult = result
+
+      return success({
+        voted: true,
+        settled: true,
+        contractStatus: contract.status
+      })
+    }
   }
 ]

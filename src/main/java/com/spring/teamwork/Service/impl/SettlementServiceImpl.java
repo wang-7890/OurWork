@@ -10,6 +10,8 @@ import com.spring.teamwork.model.Entity.*;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.NotificationType;
 import com.spring.teamwork.model.Enum.TransactionType;
+import com.spring.teamwork.model.Enum.Verdict;
+import com.spring.teamwork.model.Enum.VerdictSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -44,8 +46,13 @@ public class SettlementServiceImpl implements SettlementService {
 
 
 
-    @Override
+    // 兼容旧调用（超时结算等内部路径）：默认视为见证人裁决，裁决人留空
     public void settle(Long contractId, ContractStatus result) {
+        settle(contractId, result, VerdictSource.WITNESS, null);
+    }
+
+    @Override
+    public void settle(Long contractId, ContractStatus result, VerdictSource source, Long verdictBy) {
         Boolean ok = stringRedisTemplate.opsForValue().setIfAbsent("contract:settle:lock:"+contractId,"1", Duration.ofSeconds(10));
         if (!Boolean.TRUE.equals(ok)){
             System.out.println("合约 " + contractId + " 正被其他路径结算，跳过");
@@ -53,13 +60,13 @@ public class SettlementServiceImpl implements SettlementService {
         }
         try {
             TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
-            transactionTemplate.executeWithoutResult(status -> doSettle(contractId,result));
+            transactionTemplate.executeWithoutResult(status -> doSettle(contractId, result, source, verdictBy));
         } finally {
             stringRedisTemplate.delete("contract:settle:lock:"+contractId);
         }
     }
 
-    private void doSettle(Long contractId, ContractStatus result) {
+    private void doSettle(Long contractId, ContractStatus result, VerdictSource source, Long verdictBy) {
         BetContract betContract = contractMapper.selectByIdForUpdate(contractId);
         if (betContract == null || betContract.getStatus() != ContractStatus.VOTING){
             return;
@@ -89,7 +96,10 @@ public class SettlementServiceImpl implements SettlementService {
         accTransaction.setRemark(result == ContractStatus.SUCCESS ? "履约成功解冻退还" : "违约扣除押金");
         accTransactionMapper.insert(accTransaction);
 
-        int rows = contractMapper.updateStatusWhenVoting(contractId,result.name());
+        // settle_result 存 Verdict 语义（SUCCESS/FAIL），与 ContractStatus（SUCCESS/FAILED）区分
+        Verdict settleVerdict = result == ContractStatus.SUCCESS ? Verdict.SUCCESS : Verdict.FAIL;
+        int rows = contractMapper.updateStatusWhenVoting(contractId, result.name(),
+                settleVerdict.name(), source.name(), verdictBy);
         if (rows == 0){
             throw new BizException("合约状态已被修改，结算中止", 409);
         }
@@ -173,6 +183,10 @@ public class SettlementServiceImpl implements SettlementService {
         for (BetContract betContract : betContractList) {
             Duration duration = Duration.between(betContract.getDeadline(),LocalDateTime.now());
             if (duration.toHours()>24){
+                // 无见证人的合约不自动超时结算，留给管理员兜底裁决
+                if (betContractWitnessMapper.countByContractId(betContract.getId()) == 0) {
+                    continue;
+                }
                 settle(betContract.getId(), ContractStatus.FAILED);
             }
         }

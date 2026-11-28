@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.spring.teamwork.model.Enum.ContractCategory;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.Verdict;
+import com.spring.teamwork.model.Enum.VerdictSource;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,6 +35,12 @@ public class BetContract extends BaseEntity {
     private LocalDateTime settledAt;
 
     private Verdict settleResult;
+
+    /** 裁决来源：WITNESS（见证人投票）/ ADMIN（管理员兜底） */
+    private VerdictSource verdictSource;
+
+    /** 裁决人 ID：管理员兜底裁决时为管理员 user_id；见证人集体裁决时为 null */
+    private Long verdictBy;
 
     private String proofContent;
 

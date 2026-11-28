@@ -1,5 +1,6 @@
 package com.spring.teamwork.model.VO;
 
+import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.Verdict;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -107,5 +108,35 @@ public class VerdictVO {
         private Integer success;
         private Integer fail;
         private Integer total;
+    }
+
+    /** 本人某合约投的那一票（问题2：个人裁决记录里的"我的裁决"） */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class MyVerdictVote {
+        private Verdict verdict;
+        private String comment;
+        private LocalDateTime votedAt;
+    }
+
+    /** 个人裁决记录项（问题2：我提交过裁决的合约） */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class MyVerdictRecord {
+        private Long contractId;
+        private String title;
+        private String category;
+        private Integer deposit;
+        private LocalDateTime deadline;
+        /** 合约创建者昵称 */
+        private String ownerNickname;
+        /** 合约当前状态 */
+        private ContractStatus status;
+        /** 我的裁决结果 */
+        private MyVerdictVote myVote;
     }
 }

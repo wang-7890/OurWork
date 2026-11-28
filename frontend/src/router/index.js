@@ -68,6 +68,22 @@ const routes = [
     }
   },
   {
+    path: '/my-verdicts',
+    name: 'MyVerdicts',
+    component: () => import('../views/MyVerdicts.vue'),
+    meta: {
+      title: '我的裁决记录'
+    }
+  },
+  {
+    path: '/admin/verdicts',
+    name: 'AdminVerdict',
+    component: () => import('../views/AdminVerdict.vue'),
+    meta: {
+      title: '兜底裁决'
+    }
+  },
+  {
     path: '/notifications',
     name: 'Notifications',
     component: () => import('../views/Notifications.vue'),

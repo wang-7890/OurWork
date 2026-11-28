@@ -108,6 +108,8 @@ public class ContractServiceImpl implements ContractService {
         vo.setCreatedAt(betContract.getCreatedAt());
         vo.setSettledAt(betContract.getSettledAt());
         vo.setSettleResult(betContract.getSettleResult());
+        vo.setVerdictSource(betContract.getVerdictSource());
+        vo.setVerdictBy(betContract.getVerdictBy());
         vo.setViewCount(betContract.getViewCount());
 
         // owner

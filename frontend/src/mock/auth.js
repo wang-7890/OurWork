@@ -28,6 +28,7 @@ function toProfile(user) {
     username: user.username,
     nickname: user.nickname,
     avatar: user.avatar,
+    role: user.role || 'USER',
     balance: user.balance,
     frozen: user.frozen,
     unreadCount: user.unreadCount
@@ -84,6 +85,7 @@ export default [
         password,
         nickname,
         avatar: null,
+        role: 'USER',
         balance: 1000,
         frozen: 0,
         unreadCount: 0

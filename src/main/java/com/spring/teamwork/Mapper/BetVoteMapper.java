@@ -38,4 +38,14 @@ public interface BetVoteMapper extends BaseMapper<BetVote> {
     int countByContractIdAndUserId(@Param("contractId") Long contractId,
                                    @Param("userId") Long userId);
 
+    /** 查某个用户在某合约投的那一票（用于个人裁决记录/结果） */
+    @Select("SELECT v.verdict AS verdict, v.comment AS comment, v.created_at AS votedAt " +
+            "FROM bet_vote v WHERE v.contract_id = #{contractId} AND v.user_id = #{userId} LIMIT 1")
+    com.spring.teamwork.model.VO.VerdictVO.MyVerdictVote findMyVote(@Param("contractId") Long contractId,
+                                                                   @Param("userId") Long userId);
+
+    /** 查某个用户提交过裁决的合约 ID 列表（问题2：只查自己投过的） */
+    @Select("SELECT DISTINCT contract_id FROM bet_vote WHERE user_id = #{userId}")
+    List<Long> selectVotedContractIds(@Param("userId") Long userId);
+
 }

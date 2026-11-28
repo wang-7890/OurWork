@@ -2,6 +2,7 @@ package com.spring.teamwork.model.Entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.spring.teamwork.model.Enum.Role;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,9 @@ public class SysUser extends BaseEntity {
 
     /** 冻结金额 */
     private Integer frozen;
+
+    /** 角色：USER / ADMIN */
+    private Role role;
 
     @TableLogic
     private Integer isDeleted;

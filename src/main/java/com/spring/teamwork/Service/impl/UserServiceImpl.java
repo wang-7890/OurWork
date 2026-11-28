@@ -43,6 +43,7 @@ public class UserServiceImpl implements UserService {
         user.setUsername(req.getUsername());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setNickname(req.getNickname());                           // ← 用注册时传的 nickname
+        user.setRole(com.spring.teamwork.model.Enum.Role.USER);       // ← 新注册用户默认普通用户
         user.setBalance(GIFT_AMOUNT);                                  // ← 初始余额 1000
         user.setFrozen(0);
         user.setIsDeleted(0);
@@ -114,6 +115,7 @@ public class UserServiceImpl implements UserService {
                 .username(user.getUsername())
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
+                .role(user.getRole() != null ? user.getRole().name() : null)
                 .balance(user.getBalance())
                 .frozen(user.getFrozen())
                 .createdAt(user.getCreatedAt())

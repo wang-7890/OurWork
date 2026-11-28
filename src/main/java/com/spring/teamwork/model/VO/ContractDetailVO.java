@@ -3,6 +3,7 @@ package com.spring.teamwork.model.VO;
 import com.spring.teamwork.model.Enum.ContractCategory;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.Verdict;
+import com.spring.teamwork.model.Enum.VerdictSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,6 +32,12 @@ public class ContractDetailVO {
     private LocalDateTime settledAt;
     private Verdict settleResult;
     private Integer viewCount;
+
+    /** 裁决来源：WITNESS（见证人投票）/ ADMIN（管理员兜底） */
+    private VerdictSource verdictSource;
+
+    /** 裁决人 ID：管理员兜底时记录管理员 ID，见证人裁决为 null */
+    private Long verdictBy;
 
     /** 创建者（嵌套） */
     private OwnerVO owner;

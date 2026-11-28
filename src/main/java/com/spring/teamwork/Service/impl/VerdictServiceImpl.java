@@ -6,17 +6,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.spring.teamwork.common.SettleRemoteClient;
 import com.spring.teamwork.Exception.common.BizException;
 import com.spring.teamwork.Mapper.*;
 import com.spring.teamwork.Service.NoticeService;
-import com.spring.teamwork.Service.VerdictService;
+import com.spring.teamwork.Service.SettlementService;
 import com.spring.teamwork.model.Entity.BetContract;
 import com.spring.teamwork.model.Entity.BetContractWitness;
 import com.spring.teamwork.model.Entity.BetVote;
+import com.spring.teamwork.model.Entity.SysUser;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.NotificationType;
 import com.spring.teamwork.model.Enum.Verdict;
+import com.spring.teamwork.model.Enum.VerdictSource;
 import com.spring.teamwork.model.PageVO;
 import com.spring.teamwork.model.VO.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -42,7 +43,7 @@ public class VerdictServiceImpl implements VerdictService {
     private final StringRedisTemplate stringRedisTemplate;
 
     private final NoticeService noticeService;
-    private final SettleRemoteClient settleRemoteClient;
+    private final SettlementService settlementService;
     @Override
     public PageVO<VerdictVO.PendingItem> pagePending(Long userId, Integer page, Integer size) {
 
@@ -187,8 +188,13 @@ public class VerdictServiceImpl implements VerdictService {
         boolean shouldSettle = false;
         Verdict settleResult = null;
 
+        // 条件 0（问题3）：仅 1 名见证人，该见证人已投 → 立即结算（无论票型）
+        if (totalWitnesses == 1 && count.getTotal() >= 1) {
+            shouldSettle = true;
+            settleResult = count.getSuccess() >= 1 ? Verdict.SUCCESS : Verdict.FAIL;
+        }
         // 条件 A：全员投完 → 必结算
-        if (count.getTotal() >= totalWitnesses) {
+        else if (count.getTotal() >= totalWitnesses) {
             shouldSettle = true;
             settleResult = count.getSuccess() > count.getFail() ? Verdict.SUCCESS : Verdict.FAIL;
             // 平票算失败（接口文档 1.4：FAIL 票 ≥ SUCCESS 票 → 合约 FAILED）
@@ -207,7 +213,8 @@ public class VerdictServiceImpl implements VerdictService {
         // ---- 达标：触发甲方结算 ----
         boolean settled = false;
         if (shouldSettle) {
-            log.info("[vote] 合约 {} 已达裁决条件 result={}，触发远程结算", contractId, settleResult);
+            log.info("[vote] 合约 {} 已达裁决条件 result={}（见证人总数={}），触发自动结算",
+                    contractId, settleResult, totalWitnesses);
 
             // 给合约创建者发个"即将结算"的通知（此时合约状态还是 VOTING，让他们有个心理准备）
             String creatorNickname = sysUserMapper.selectById(contract.getUserId()) != null
@@ -216,11 +223,14 @@ public class VerdictServiceImpl implements VerdictService {
                     creatorNickname + " 的合约已全部投票完成，即将自动结算",
                     contractId, NotificationType.CONTRACT_SETTLED);
 
-            // 远程调用甲方结算接口（同步，最多等 3 秒 + 3 次重试）
-            settled = settleRemoteClient.triggerSettle(contractId, settleResult);
+            // 直接注入 SettlementService，不走 HTTP（避免 Sa-Token、分布式锁等不确定性）
+            ContractStatus targetStatus = settleResult == Verdict.SUCCESS
+                    ? ContractStatus.SUCCESS : ContractStatus.FAILED;
+            // 见证人裁决：记录来源为 WITNESS，裁决人留空（不绑定任何具体见证人）
+            settlementService.settle(contractId, targetStatus, VerdictSource.WITNESS, null);
 
-            // 投票本身不受结算结果影响：投了就是投了
-            // 如果结算没成功，定时任务会兜底扫描"VOTING 但已全员投完"的合约
+            // 结算是否成功由后续合约状态决定，这里默认已触发
+            settled = true;
         }
 
         return VerdictVO.VoteResponse.builder()
@@ -273,6 +283,120 @@ public class VerdictServiceImpl implements VerdictService {
                 .total(count.getTotal())
                 .result(result)
                 .detail(detail)
+                .build();
+    }
+
+    // ==================== 问题2：我的裁决记录 ====================
+    @Override
+    public PageVO<VerdictVO.MyVerdictRecord> pageMyVerdicts(Long userId, Integer page, Integer size) {
+        // 仅查询当前用户提交过裁决的合约 ID（bet_vote.user_id = 当前用户）
+        List<Long> votedContractIds = betVoteMapper.selectVotedContractIds(userId);
+        if (votedContractIds == null || votedContractIds.isEmpty()) {
+            return new PageVO<>(0L, (long) page, (long) size, new ArrayList<>());
+        }
+
+        // 分页查询这些合约（排除已删除）
+        LambdaQueryWrapper<BetContract> qw = new LambdaQueryWrapper<>();
+        qw.in(BetContract::getId, votedContractIds)
+                .eq(BetContract::getIsDeleted, 0)
+                .orderByDesc(BetContract::getUpdatedAt);
+        Page<BetContract> contractPage = contractMapper.selectPage(new Page<>(page, size), qw);
+
+        List<VerdictVO.MyVerdictRecord> records = new ArrayList<>();
+        for (BetContract c : contractPage.getRecords()) {
+            SysUser owner = sysUserMapper.selectById(c.getUserId());
+            VerdictVO.MyVerdictVote myVote = betVoteMapper.findMyVote(c.getId(), userId);
+
+            records.add(VerdictVO.MyVerdictRecord.builder()
+                    .contractId(c.getId())
+                    .title(c.getTitle())
+                    .category(c.getCategory() != null ? c.getCategory().name() : null)
+                    .deposit(c.getDeposit())
+                    .deadline(c.getDeadline())
+                    .ownerNickname(owner != null ? owner.getNickname() : null)
+                    .status(c.getStatus())
+                    .myVote(myVote)
+                    .build());
+        }
+
+        return new PageVO<>(contractPage.getTotal(), contractPage.getCurrent(),
+                contractPage.getSize(), records);
+    }
+
+    // ==================== 问题1：管理员兜底裁决 ====================
+    @Override
+    public PageVO<VerdictVO.PendingItem> pageNoWitnessPending(Integer page, Integer size) {
+        // 无见证人 且 状态为 VOTING 的合约（需要管理员兜底裁决）
+        LambdaQueryWrapper<BetContract> qw = new LambdaQueryWrapper<>();
+        qw.eq(BetContract::getStatus, ContractStatus.VOTING)
+                .eq(BetContract::getIsDeleted, 0)
+                .notInSql(BetContract::getId, "SELECT contract_id FROM bet_contract_witness")
+                .orderByAsc(BetContract::getUpdatedAt);
+
+        Page<BetContract> contractPage = contractMapper.selectPage(new Page<>(page, size), qw);
+
+        List<VerdictVO.PendingItem> records = new ArrayList<>();
+        for (BetContract c : contractPage.getRecords()) {
+            SysUser owner = sysUserMapper.selectById(c.getUserId());
+            if (owner == null) continue;
+
+            records.add(VerdictVO.PendingItem.builder()
+                    .contractId(c.getId())
+                    .title(c.getTitle())
+                    .deposit(c.getDeposit())
+                    .deadline(c.getDeadline())
+                    .votingStartedAt(c.getUpdatedAt())
+                    .owner(VerdictVO.PendingItem.OwnerVO.builder()
+                            .userId(owner.getId())
+                            .nickname(owner.getNickname())
+                            .build())
+                    .proofSubmitted(c.getProofSubmittedAt() != null)
+                    .proofText(c.getProofSubmittedAt() != null ? c.getProofContent() : null)
+                    .submittedAt(c.getProofSubmittedAt())
+                    .voteSummary(VerdictVO.VoteSummaryVO.builder()
+                            .success(0).fail(0).total(0).build())
+                    .build());
+        }
+
+        return new PageVO<>(contractPage.getTotal(), contractPage.getCurrent(),
+                contractPage.getSize(), records);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public VerdictVO.VoteResponse adminVerdict(Long contractId, Verdict verdict, String comment, Long adminId) {
+        BetContract contract = contractMapper.selectById(contractId);
+        if (contract == null) {
+            throw new BizException("合约不存在", 404);
+        }
+        if (contract.getStatus() != ContractStatus.VOTING) {
+            throw new BizException("合约不在待裁决状态，无法兜底裁决", 409);
+        }
+        // 兜底裁决仅针对无见证人的合约
+        int witnessCount = betContractWitnessMapper.countByContractId(contractId);
+        if (witnessCount > 0) {
+            throw new BizException("该合约已配置见证人，应由见证人投票裁决", 409);
+        }
+
+        // 幂等：防止重复兜底裁决
+        String idemKey = "admin:verdict:idem:" + contractId;
+        Boolean firstTry = stringRedisTemplate.opsForValue().setIfAbsent(idemKey, "1", IDEM_TTL);
+        if (firstTry == null || !firstTry) {
+            throw new BizException("该合约已提交兜底裁决，不可重复", 409);
+        }
+
+        // 记录管理员裁决（不入 bet_vote，直接记在合约上的裁决来源/裁决人）
+        ContractStatus targetStatus = verdict == Verdict.SUCCESS
+                ? ContractStatus.SUCCESS : ContractStatus.FAILED;
+        settlementService.settle(contractId, targetStatus, VerdictSource.ADMIN, adminId);
+
+        log.info("[adminVerdict] 管理员 {} 对无见证人合约 {} 兜底裁决 result={}", adminId, contractId, verdict);
+
+        return VerdictVO.VoteResponse.builder()
+                .voted(true)
+                .currentVotes(VerdictVO.VoteResponse.VoteCount.builder()
+                        .success(0).fail(0).total(0).build())
+                .settled(true)
                 .build();
     }
 

@@ -25,7 +25,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
                             "/api/witness-invites/*"   // GET 查邀请码公开（WitnessAccept 页面）
                     )
                     .check(r -> StpUtil.checkLogin());
-        })).addPathPatterns("/**");
+        }).isAnnotation(true)).addPathPatterns("/**");   // isAnnotation(true)：开启 @SaCheckRole 等注解鉴权
     }
 //    跨域配置
     @Override

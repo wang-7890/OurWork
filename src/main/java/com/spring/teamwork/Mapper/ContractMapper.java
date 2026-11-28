@@ -19,9 +19,14 @@ public interface ContractMapper extends BaseMapper<BetContract> {
     String getTitle(@Param("contractId") Long contractId);
     @Select("SELECT * FROM bet_contract WHERE id = #{contractId} FOR UPDATE;")
     BetContract selectByIdForUpdate(@Param("contractId") Long contractId);
-    @Update("UPDATE bet_contract SET status = #{result},settle_result = #{result},settle_at = NOW() " +
+    @Update("UPDATE bet_contract SET status = #{result}, settle_result = #{settleResult}, " +
+            "settle_at = NOW(), verdict_source = #{verdictSource}, verdict_by = #{verdictBy} " +
             "WHERE id = #{contractId};")
-    int updateStatusWhenVoting(@Param("contractId") Long contractId, @Param("result")String result);
+    int updateStatusWhenVoting(@Param("contractId") Long contractId,
+                               @Param("result") String result,
+                               @Param("settleResult") String settleResult,
+                               @Param("verdictSource") String verdictSource,
+                               @Param("verdictBy") Long verdictBy);
     @Update("UPDATE bet_contract SET status = 'VOTING',updated_at = NOW() WHERE id = #{contractId} " +
             "AND status = 'ACTIVE' AND is_deleted = 0;")
     int activeTOVoting(@Param("contractId") Long contractId);

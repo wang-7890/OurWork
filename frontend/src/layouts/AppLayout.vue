@@ -20,6 +20,8 @@
           <el-menu-item index="/square">合约广场</el-menu-item>
           <el-menu-item v-if="authStore.isLoggedIn" index="/contract/create">发起契约</el-menu-item>
           <el-menu-item v-if="authStore.isLoggedIn" index="/voting">待裁决</el-menu-item>
+          <el-menu-item v-if="authStore.isLoggedIn" index="/my-verdicts">我的裁决</el-menu-item>
+          <el-menu-item v-if="authStore.isAdmin" index="/admin/verdicts">兜底裁决</el-menu-item>
           <el-menu-item v-if="authStore.isLoggedIn && isMockMode" index="/demo/control">演示控制</el-menu-item>
         </el-menu>
 
@@ -92,6 +94,8 @@ const activeMenu = computed(() => {
   if (path.startsWith('/contract/create')) return '/contract/create'
   if (path.startsWith('/contract/') || path.startsWith('/square')) return '/square'
   if (path.startsWith('/voting')) return '/voting'
+  if (path.startsWith('/my-verdicts')) return '/my-verdicts'
+  if (path.startsWith('/admin/verdicts')) return '/admin/verdicts'
   return path
 })
 

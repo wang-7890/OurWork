@@ -32,7 +32,8 @@ public class InternalSettleController {
         ContractStatus status = "SUCCESS".equals(request.getResult())
                 ? ContractStatus.SUCCESS
                 : ContractStatus.FAILED;
-        settlementService.settle(contractId, status);
+        settlementService.settle(contractId, status,
+                com.spring.teamwork.model.Enum.VerdictSource.WITNESS, null);
         return ResponseEntity.ok(Result.ok());
     }
 }

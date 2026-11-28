@@ -7,6 +7,7 @@ export const demoUsers = [
     password: '123456',
     nickname: '演示用户一',
     avatar: null,
+    role: 'ADMIN',
     balance: 1000,
     frozen: 0,
     unreadCount: 2
@@ -17,6 +18,7 @@ export const demoUsers = [
     password: '123456',
     nickname: '演示用户二',
     avatar: null,
+    role: 'USER',
     balance: 1000,
     frozen: 0,
     unreadCount: 1
@@ -27,6 +29,7 @@ export const demoUsers = [
     password: '123456',
     nickname: '演示用户三',
     avatar: null,
+    role: 'USER',
     balance: 1000,
     frozen: 0,
     unreadCount: 0
