@@ -109,27 +109,36 @@ public class SettlementServiceImpl implements SettlementService {
 
     @Override
     public void expireScan() {
-        // DEBUG 阶段: 先查所有合约，看看数据库里到底有什么
-        List<BetContract> all = contractMapper.selectList(null);
-        log.info("[定时任务 DEBUG] 数据库总合约数: {}", all.size());
-        LocalDateTime now = LocalDateTime.now();
-        for (BetContract c : all) {
-            boolean expired = c.getDeadline() != null && c.getDeadline().isBefore(now);
-            log.info("[定时任务 DEBUG] id={} status={} deadline={} isDeleted={} 已过期={}",
-                c.getId(), c.getStatus(), c.getDeadline(), c.getIsDeleted(), expired);
-        }
+        try {
+            // DEBUG 阶段: 先查所有合约，看看数据库里到底有什么
+            List<BetContract> all = contractMapper.selectList(null);
+            log.info("[定时任务 DEBUG] 数据库总合约数: {}", all.size());
+            LocalDateTime now = LocalDateTime.now();
+            for (BetContract c : all) {
+                boolean expired = c.getDeadline() != null && c.getDeadline().isBefore(now);
+                log.info("[定时任务 DEBUG] id={} status={} deadline={} isDeleted={} 已过期={}",
+                    c.getId(), c.getStatus(), c.getDeadline(), c.getIsDeleted(), expired);
+            }
 
-        // 原查询
-        LambdaQueryWrapper<BetContract> queryWrapper = Wrappers.lambdaQuery();
-        queryWrapper.eq(BetContract::getStatus,ContractStatus.ACTIVE);
-        queryWrapper.lt(BetContract::getDeadline, now);
-        queryWrapper.last("LIMIT 100");
+            // 原查询
+            LambdaQueryWrapper<BetContract> queryWrapper = Wrappers.lambdaQuery();
+            queryWrapper.eq(BetContract::getStatus,ContractStatus.ACTIVE);
+            queryWrapper.lt(BetContract::getDeadline, now);
+            queryWrapper.last("LIMIT 100");
 
-        List<BetContract> betContractList = contractMapper.selectList(queryWrapper);
-        log.info("[定时任务] expireScan 扫描到 {} 个已过期未裁决的合约", betContractList.size());
-        for (BetContract betContract : betContractList) {
-            log.info("[定时任务] 正在把合约 id={} title={} 从 ACTIVE → VOTING", betContract.getId(), betContract.getTitle());
-            expireOne(betContract);
+            List<BetContract> betContractList = contractMapper.selectList(queryWrapper);
+            log.info("[定时任务] expireScan 扫描到 {} 个已过期未裁决的合约", betContractList.size());
+            for (BetContract betContract : betContractList) {
+                log.info("[定时任务] 正在把合约 id={} title={} 从 ACTIVE → VOTING", betContract.getId(), betContract.getTitle());
+                try {
+                    expireOne(betContract);
+                    log.info("[定时任务] expireOne 完成 id={}", betContract.getId());
+                } catch (Exception e) {
+                    log.error("[定时任务] expireOne 失败 id={}", betContract.getId(), e);
+                }
+            }
+        } catch (Exception e) {
+            log.error("[定时任务] expireScan 整体异常", e);
         }
     }
 
