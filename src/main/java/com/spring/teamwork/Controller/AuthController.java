@@ -46,4 +46,11 @@ public class AuthController {
     public Result<UserVO.UserProfileVO> profile() {
         return Result.ok(userService.getCurrentUserProfile());
     }
+
+    /** 修改个人资料（昵称）—— 供前端 updateProfileApi 调用 */
+    @PutMapping("/profile")
+    public Result<UserVO.UserProfileVO> updateProfile(@RequestBody java.util.Map<String, String> body) {
+        String nickname = body.get("nickname");
+        return Result.ok(userService.updateNickname(nickname));
+    }
 }

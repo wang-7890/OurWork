@@ -1,16 +1,16 @@
 import request, { normalizePageResult } from './request'
 
-// 6.1 个人诚信统计
+// 诚信统计（后端已有 /api/profile/credit）
 export function getMyStatsApi() {
-  return request.get('/user/stats')
+  return request.get('/profile/credit')
 }
 
-// 6.2 修改个人资料（昵称）
+// 修改个人资料（昵称）—— 后端 PUT /api/auth/profile
 export function updateProfileApi(data) {
-  return request.put('/user/profile', data)
+  return request.put('/auth/profile', data)
 }
 
-// 5.1 我的资金流水（分页结构统一归一化）
+// 我的资金流水（分页结构统一归一化）
 export function getTransactionsApi(params) {
   return request
     .get('/account/transactions', { params })

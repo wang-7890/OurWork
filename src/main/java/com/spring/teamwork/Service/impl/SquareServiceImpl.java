@@ -60,6 +60,7 @@ public class SquareServiceImpl implements SquareService {
             records.add(SquareContractItemVO.builder()
                     .contractId(c.getId())
                     .title(c.getTitle())
+                    .acceptCriteria(c.getDescription())   // description → acceptCriteria
                     .category(c.getCategory())
                     .status(c.getStatus())
                     .nickname(owner.getNickname())

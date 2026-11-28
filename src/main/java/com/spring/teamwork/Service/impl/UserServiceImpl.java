@@ -126,4 +126,16 @@ public class UserServiceImpl implements UserService {
         StpUtil.logout();
     }
 
+    // ==================== 修改昵称 ====================
+    @Override
+    public UserVO.UserProfileVO updateNickname(String nickname) {
+        long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = getById(userId);
+        if (nickname != null && !nickname.isBlank()) {
+            user.setNickname(nickname.trim());
+            sysUserMapper.updateById(user);
+        }
+        return getCurrentUserProfile();
+    }
+
 }

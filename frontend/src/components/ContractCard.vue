@@ -11,7 +11,7 @@
     <div class="card-meta">
       <div class="meta-item">
         <span class="meta-label">押金</span>
-        <span class="meta-value deposit">{{ formatMoney(contract.deposit) }}</span>
+        <span class="meta-value deposit">{{ formatMoney(contract.deposit ?? 0) }}</span>
       </div>
       <div class="meta-item">
         <span class="meta-label">截止</span>
@@ -22,7 +22,7 @@
     <div class="card-footer">
       <div class="owner">
         <el-avatar :size="28" class="owner-avatar">{{ ownerInitial }}</el-avatar>
-        <span class="owner-name">{{ contract.ownerNickname }}</span>
+        <span class="owner-name">{{ contract.nickname }}</span>
       </div>
       <div class="card-stats">
         <span class="stat"><el-icon><User /></el-icon>{{ contract.witnessCount ?? 0 }}</span>
@@ -49,7 +49,7 @@ const props = defineProps({
 const router = useRouter()
 const categoryText = computed(() => getCategoryText(props.contract.category))
 const ownerInitial = computed(() => {
-  const name = props.contract.ownerNickname || '?'
+  const name = props.contract.nickname || '?'
   return name.slice(0, 1)
 })
 

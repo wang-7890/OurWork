@@ -21,4 +21,7 @@ public interface UserService {
 
     /** 登出：Sa-Token 注销 + Redis 会话清理 */
     void logout();
+
+    /** 修改当前用户昵称 */
+    UserVO.UserProfileVO updateNickname(String nickname);
 }
