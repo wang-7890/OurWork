@@ -83,7 +83,7 @@
           </div>
           <h2 class="card-title">{{ contract.title }}</h2>
           <div class="card-meta">
-            <span>创建者：{{ contract.ownerNickname }}</span>
+            <span>创建者：{{ contract.owner?.nickname || '用户' }}</span>
             <span>截止时间：{{ formatDateTime(contract.deadline) }}</span>
           </div>
         </div>
@@ -218,9 +218,10 @@ async function loadPending() {
   loadError.value = false
 
   try {
-    contracts.value = await getPendingVotesApi()
+    const pageData = await getPendingVotesApi()
+    // 后端返回 PageVO：{ total, current, size, records }
+    contracts.value = pageData?.records || []
   } catch {
-    // 区分“加载失败”与“确实没有待裁决合约”，失败时展示重试入口
     contracts.value = []
     loadError.value = true
   } finally {

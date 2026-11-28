@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 详情 */
+/** 合约详情 VO（3.3） */
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,7 +19,10 @@ import java.util.List;
 public class ContractDetailVO {
     private Long contractId;
     private String title;
-    private String description;
+
+    /** 验收标准（接口文档 3.3：对应 BetContract.description） */
+    private String acceptCriteria;
+
     private ContractCategory category;
     private ContractStatus status;
     private Integer deposit;
@@ -27,10 +30,27 @@ public class ContractDetailVO {
     private LocalDateTime createdAt;
     private LocalDateTime settledAt;
     private Verdict settleResult;
-    private OwnerVO owner;
-    private List<WitnessVO> witnesses;
-    private ProofVO proof;
     private Integer viewCount;
+
+    /** 创建者（嵌套） */
+    private OwnerVO owner;
+
+    /** 见证人列表 */
+    private List<WitnessVO> witnesses;
+
+    /** 履约凭证（嵌套） */
+    private ProofVO proof;
+
+    /** 投票摘要 */
+    private VoteSummaryVO voteSummary;
+
+    /** 当前用户的投票（未投为 null） */
+    private String myVote;
+
+    /** 投票明细（仅合约完结后前端才展示，由 /contracts/{id}/votes 接口返回） */
+    private List<VoteDetailVO> voteDetails;
+
+    // ---------- 内部类 ----------
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
     public static class OwnerVO {
@@ -51,5 +71,20 @@ public class ContractDetailVO {
         private String content;
         private List<String> images;
         private LocalDateTime submittedAt;
+    }
+
+    @Data @Builder @NoArgsConstructor @AllArgsConstructor
+    public static class VoteSummaryVO {
+        private Integer success;
+        private Integer fail;
+        private Integer total;
+    }
+
+    @Data @Builder @NoArgsConstructor @AllArgsConstructor
+    public static class VoteDetailVO {
+        private String nickname;
+        private Verdict verdict;
+        private String comment;
+        private LocalDateTime votedAt;
     }
 }

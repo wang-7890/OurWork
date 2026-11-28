@@ -31,6 +31,9 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public Result<BalanceVO> myAccount(Long userId) {
         SysUser user = sysUserMapper.selectById(userId);
+        if (user == null) {
+            throw new com.spring.teamwork.Exception.common.BizException("用户不存在", 404);
+        }
         BalanceVO balanceVO = new BalanceVO();
         balanceVO.setBalance(user.getBalance());
         balanceVO.setFrozen(user.getFrozen());
@@ -56,7 +59,10 @@ public class AccountServiceImpl implements AccountService {
                     transactionVO.setAmount(accTransaction.getAmount());
                     transactionVO.setBalanceAfter(accTransaction.getBalanceAfter());
                     transactionVO.setRemark(accTransaction.getRemark());
-                    transactionVO.setContractTitle(contractMapper.getTitle(accTransaction.getContractId()));
+                    // contractId 可能为 null（如 GIFT 流水），需判空
+                    String title = accTransaction.getContractId() != null
+                            ? contractMapper.getTitle(accTransaction.getContractId()) : null;
+                    transactionVO.setContractTitle(title);
                     return transactionVO;
                 }).toList();
         return Result.ok(new PageVO<>(accTransactionPage.getTotal(),accTransactionPage.getCurrent(),accTransactionPage.getSize(),transactionVOS));

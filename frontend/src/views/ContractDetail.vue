@@ -78,18 +78,18 @@
               <h2>履约凭证</h2>
             </template>
 
-            <template v-if="detail.proofSubmitted">
-              <p class="criteria-text">{{ detail.proofText }}</p>
+            <template v-if="detail.proof?.submittedAt != null">
+              <p class="criteria-text">{{ detail.proof?.content }}</p>
               <div class="proof-meta">
-                提交时间：{{ formatDateTime(detail.submittedAt) }}
+                提交时间：{{ formatDateTime(detail.proof?.submittedAt) }}
               </div>
 
-              <div v-if="detail.proofImages?.length" class="proof-images">
+              <div v-if="detail.proof?.images?.length" class="proof-images">
                 <el-image
-                  v-for="(image, index) in detail.proofImages"
+                  v-for="(image, index) in detail.proof.images"
                   :key="index"
                   :src="image"
-                  :preview-src-list="detail.proofImages"
+                  :preview-src-list="detail.proof.images"
                   :initial-index="index"
                   fit="cover"
                   class="proof-image"
@@ -231,10 +231,10 @@
             </template>
             <div class="person-row">
               <el-avatar :size="36" class="person-avatar">
-                {{ (detail.ownerNickname || '?').slice(0, 1) }}
+                {{ (detail.owner?.nickname || '?').slice(0, 1) }}
               </el-avatar>
               <div>
-                <div class="person-name">{{ detail.ownerNickname }}</div>
+                <div class="person-name">{{ detail.owner?.nickname || '用户' }}</div>
                 <div class="person-sub">发起于 {{ formatDateTime(detail.createdAt) }}</div>
               </div>
             </div>
@@ -399,7 +399,7 @@ const detail = ref(null)
 const currentUserId = computed(() => authStore.profile?.userId ?? null)
 
 const isOwner = computed(
-  () => Boolean(currentUserId.value) && detail.value?.ownerUserId === currentUserId.value
+  () => Boolean(currentUserId.value) && detail.value?.owner?.userId === currentUserId.value
 )
 
 const isWitness = computed(() =>

@@ -23,6 +23,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -76,6 +77,15 @@ public class VerdictServiceImpl implements VerdictService {
             var owner = sysUserMapper.selectById(c.getUserId());
             if (owner == null) continue;
 
+            // 计票
+            int success = betVoteMapper.countByContractIdAndVerdict(c.getId(), Verdict.SUCCESS);
+            int fail = betVoteMapper.countByContractIdAndVerdict(c.getId(), Verdict.FAIL);
+
+            // proof
+            boolean proofSubmitted = c.getProofSubmittedAt() != null;
+            String proofText = proofSubmitted ? c.getProofContent() : null;
+            LocalDateTime submittedAt = c.getProofSubmittedAt();
+
             // votingStartedAt 用 updatedAt（合约流转到 VOTING 时 updatedAt 被更新）
             records.add(VerdictVO.PendingItem.builder()
                     .contractId(c.getId())
@@ -87,6 +97,11 @@ public class VerdictServiceImpl implements VerdictService {
                             .userId(owner.getId())
                             .nickname(owner.getNickname())
                             .build())
+                    .proofSubmitted(proofSubmitted)
+                    .proofText(proofText)
+                    .submittedAt(submittedAt)
+                    .voteSummary(VerdictVO.VoteSummaryVO.builder()
+                            .success(success).fail(fail).total(success + fail).build())
                     .build());
         }
 

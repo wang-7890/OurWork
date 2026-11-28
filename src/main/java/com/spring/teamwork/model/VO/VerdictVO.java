@@ -11,11 +11,10 @@ import java.util.List;
 
 /**
  * 裁决模块全部 VO 聚合文件（接口文档 4.1 / 4.2 / 4.3）。
- * 一个文件搞定所有裁决相关响应结构，避免零散。
  */
 public class VerdictVO {
 
-    // 列表项
+    // 待裁决列表项（4.1）
     @Data
     @Builder
     @NoArgsConstructor
@@ -26,10 +25,22 @@ public class VerdictVO {
         private Integer deposit;
         private LocalDateTime deadline;
 
-        /** 进入 VOTING 状态的时间（= 合约 updatedAt），用于前端排序"谁最急" */
+        /** 进入 VOTING 状态的时间 */
         private LocalDateTime votingStartedAt;
 
         private OwnerVO owner;
+
+        /** 创建者是否已提交履约凭证 */
+        private Boolean proofSubmitted;
+
+        /** 凭证文字（proofSubmitted=true 时才有值） */
+        private String proofText;
+
+        /** 凭证提交时间 */
+        private LocalDateTime submittedAt;
+
+        /** 当前计票摘要 */
+        private VoteSummaryVO voteSummary;
 
         @Data
         @Builder
@@ -41,20 +52,14 @@ public class VerdictVO {
         }
     }
 
-    //投票响应
+    // 投票响应（4.2）
     @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class VoteResponse {
-
-        /** 是否投票成功 */
         private Boolean voted;
-
-        /** 投票后的当前票数快照 */
         private VoteCount currentVotes;
-
-        /** 本次投票后合约是否已自动结算（达标 / 全员投完） */
         private Boolean settled;
 
         @Data
@@ -68,25 +73,16 @@ public class VerdictVO {
         }
     }
 
-    // 投票结果
+    // 投票结果（4.3）
     @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class VoteResult {
-
         private Integer success;
         private Integer fail;
         private Integer total;
-
-        /** 最终裁决结果：SUCCESS / FAIL / null（还没结算） */
         private Verdict result;
-
-        /**
-         * 投票明细列表。
-         * - 合约未完结：detail 为空数组（只返回计票数字，防跟风投票）
-         * - 合约完结：返回全部投票人 + 选项 + 评语 + 时间
-         */
         private List<VoteDetail> detail;
 
         @Data
@@ -100,5 +96,16 @@ public class VerdictVO {
             private String comment;
             private LocalDateTime votedAt;
         }
+    }
+
+    /** 计票摘要（PendingItem / VoteDetail 复用） */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class VoteSummaryVO {
+        private Integer success;
+        private Integer fail;
+        private Integer total;
     }
 }

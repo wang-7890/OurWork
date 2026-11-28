@@ -56,7 +56,7 @@
         <RouterLink :to="registerLink" class="link">创建账号</RouterLink>
       </div>
 
-      <div class="auth-demo">
+      <div v-if="isMockMode" class="auth-demo">
         <span class="auth-demo-badge">DEMO</span>
         <p>演示账号：demo1 / 123456<br>demo2 / 123456</p>
       </div>
@@ -77,14 +77,16 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
+const isMockMode = import.meta.env.VITE_USE_MOCK === 'true'
+
 const formRef = ref()
 const captchaRef = ref()
 const loading = ref(false)
 const captchaPassed = ref(false)
 
 const form = reactive({
-  username: 'demo1',
-  password: '123456'
+  username: '',
+  password: ''
 })
 
 const rules = {

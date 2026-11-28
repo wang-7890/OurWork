@@ -48,6 +48,8 @@ public class ContractServiceImpl implements ContractService {
     @Autowired
     private BetContractWitnessMapper betContractWitnessMapper;
     @Autowired
+    private BetVoteMapper betVoteMapper;
+    @Autowired
     private PlatformTransactionManager transactionManager;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
@@ -94,35 +96,61 @@ public class ContractServiceImpl implements ContractService {
         if(betContract==null){
             throw new BizException("合约不存在",404);
         }
-        //组装ContractDetailVO（含有contract的部分）
-        ContractDetailVO contractDetailVO = new ContractDetailVO();
-        contractDetailVO.setContractId(betContract.getId());
-        contractDetailVO.setTitle(betContract.getTitle());
-        contractDetailVO.setDescription(betContract.getDescription());
-        contractDetailVO.setCategory(betContract.getCategory());
-        contractDetailVO.setStatus(betContract.getStatus());
-        contractDetailVO.setDeposit(betContract.getDeposit());
-        contractDetailVO.setDeadline(betContract.getDeadline());
-        contractDetailVO.setCreatedAt(betContract.getCreatedAt());
-        contractDetailVO.setSettledAt(betContract.getSettledAt());
-        contractDetailVO.setSettleResult(betContract.getSettleResult());
-        contractDetailVO.setViewCount(betContract.getViewCount());
-        //组装ContractDetailVO的owner部分，从user表里查
+        //组装 ContractDetailVO
+        ContractDetailVO vo = new ContractDetailVO();
+        vo.setContractId(betContract.getId());
+        vo.setTitle(betContract.getTitle());
+        vo.setAcceptCriteria(betContract.getDescription());   // description → acceptCriteria
+        vo.setCategory(betContract.getCategory());
+        vo.setStatus(betContract.getStatus());
+        vo.setDeposit(betContract.getDeposit());
+        vo.setDeadline(betContract.getDeadline());
+        vo.setCreatedAt(betContract.getCreatedAt());
+        vo.setSettledAt(betContract.getSettledAt());
+        vo.setSettleResult(betContract.getSettleResult());
+        vo.setViewCount(betContract.getViewCount());
+
+        // owner
         SysUser user = sysUserMapper.selectById(betContract.getUserId());
+        if (user == null) throw new BizException("创建者不存在", 404);
         ContractDetailVO.OwnerVO ownerVO = new ContractDetailVO.OwnerVO();
         ownerVO.setUserId(user.getId());
         ownerVO.setNickname(user.getNickname());
-        contractDetailVO.setOwner(ownerVO);
-        //组装 witness
-        List<ContractDetailVO.WitnessVO> witnessVOList = betContractWitnessMapper.getWitnesses(Long.valueOf(contractId));
-        contractDetailVO.setWitnesses(witnessVOList);
-        //组装 proofVO
+        vo.setOwner(ownerVO);
+
+        // witnesses
+        vo.setWitnesses(betContractWitnessMapper.getWitnesses(Long.valueOf(contractId)));
+
+        // proof
         ContractDetailVO.ProofVO proofVO = new ContractDetailVO.ProofVO();
         proofVO.setContent(betContract.getProofContent());
         proofVO.setImages(betContract.getProofImages());
         proofVO.setSubmittedAt(betContract.getProofSubmittedAt());
-        contractDetailVO.setProof(proofVO);
-        return Result.ok(contractDetailVO);
+        vo.setProof(proofVO);
+
+        // voteSummary + myVote + voteDetails（需要当前登录用户，用 try 包一下避免未登录时 NPE）
+        try {
+            long currentUserId = cn.dev33.satoken.stp.StpUtil.getLoginIdAsLong();
+
+            // 计票
+            int success = betVoteMapper.countByContractIdAndVerdict(betContract.getId(), com.spring.teamwork.model.Enum.Verdict.SUCCESS);
+            int fail = betVoteMapper.countByContractIdAndVerdict(betContract.getId(), com.spring.teamwork.model.Enum.Verdict.FAIL);
+            vo.setVoteSummary(ContractDetailVO.VoteSummaryVO.builder()
+                    .success(success).fail(fail).total(success + fail).build());
+
+            // 我投过吗
+            var myVoteRow = betVoteMapper.selectOne(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.spring.teamwork.model.Entity.BetVote>()
+                            .eq(com.spring.teamwork.model.Entity.BetVote::getContractId, betContract.getId())
+                            .eq(com.spring.teamwork.model.Entity.BetVote::getUserId, currentUserId));
+            if (myVoteRow != null) {
+                vo.setMyVote(myVoteRow.getVerdict() != null ? myVoteRow.getVerdict().name() : null);
+            }
+        } catch (Exception ignored) {
+            // 未登录或查询失败：voteSummary/myVote 为 null 也没问题，前端会兼容
+        }
+
+        return Result.ok(vo);
     }
 
     @Override
@@ -268,7 +296,7 @@ public class ContractServiceImpl implements ContractService {
         ContractDetailVO vo = new ContractDetailVO();
         vo.setContractId(contract.getId());
         vo.setTitle(contract.getTitle());
-        vo.setDescription(contract.getDescription());
+        vo.setAcceptCriteria(contract.getDescription());
         vo.setCategory(contract.getCategory());
         vo.setStatus(contract.getStatus());
         vo.setDeposit(contract.getDeposit());
