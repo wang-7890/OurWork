@@ -414,16 +414,16 @@ const isFinished = computed(() =>
   ['SUCCESS', 'FAILED'].includes(detail.value?.status)
 )
 
-// 步骤条：ACTIVE=1，VOTING=2，完结=4（失败时整体标红）
+// 步骤条映射：ACTIVE→等待到期(2)、VOTING→见证裁决(3)、完结→最终结果(4)
 const stepActive = computed(() => {
   const statusMap = {
-    ACTIVE: 1,
-    VOTING: 2,
+    ACTIVE: 2,
+    VOTING: 3,
     SUCCESS: 4,
     FAILED: 4
   }
 
-  return statusMap[detail.value?.status] ?? 0
+  return statusMap[detail.value?.status] ?? 2
 })
 
 const stepStatus = computed(() =>
