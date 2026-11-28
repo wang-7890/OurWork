@@ -176,6 +176,49 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
+    public Result<com.spring.teamwork.model.VO.InviteSummaryVO> getInviteSummary(String inviteCode) {
+        String contractIdStr = stringRedisTemplate.opsForValue().get("contract:invite:" + inviteCode);
+        if (contractIdStr == null) {
+            throw new BizException("邀请码不存在或已过期", 404);
+        }
+        Integer contractId = Integer.valueOf(contractIdStr);
+        BetContract c = contractMapper.selectById(contractId);
+        if (c == null) {
+            throw new BizException("合约不存在", 404);
+        }
+        SysUser owner = sysUserMapper.selectById(c.getUserId());
+        if (owner == null) {
+            throw new BizException("创建者不存在", 404);
+        }
+
+        // 当前用户登录态（可能未登录）
+        Long currentUserId = null;
+        try {
+            currentUserId = cn.dev33.satoken.stp.StpUtil.getLoginIdAsLong();
+        } catch (Exception ignored) { /* 未登录也能看 */ }
+
+        boolean isOwner = currentUserId != null && currentUserId.equals(c.getUserId());
+        boolean alreadyWitness = false;
+        if (currentUserId != null && !isOwner) {
+            int cnt = betContractWitnessMapper.countWitness(contractId, currentUserId);
+            alreadyWitness = cnt > 0;
+        }
+
+        return Result.ok(com.spring.teamwork.model.VO.InviteSummaryVO.builder()
+                .contractId(c.getId())
+                .title(c.getTitle())
+                .acceptCriteria(c.getDescription())
+                .category(c.getCategory())
+                .status(c.getStatus())
+                .ownerNickname(owner.getNickname())
+                .deposit(c.getDeposit())
+                .deadline(c.getDeadline())
+                .isOwner(isOwner)
+                .alreadyWitness(alreadyWitness)
+                .build());
+    }
+
+    @Override
     public Result<AcceptInviteVO> accept(String inviteCode,Long userId) {
         String contractId = stringRedisTemplate.opsForValue().get("contract:invite:" + inviteCode);
         if (contractId == null){

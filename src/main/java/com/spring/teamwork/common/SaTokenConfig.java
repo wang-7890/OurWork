@@ -21,7 +21,8 @@ public class SaTokenConfig implements WebMvcConfigurer {
                             "/api/square/**",
                             "/api/internal/**",
                             "/api/profile/credit/*",
-                            "/api/demo/**"
+                            "/api/demo/**",
+                            "/api/witness-invites/*"   // GET 查邀请码公开（WitnessAccept 页面）
                     )
                     .check(r -> StpUtil.checkLogin());
         })).addPathPatterns("/**");

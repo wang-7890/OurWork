@@ -57,6 +57,12 @@ public class ContractController {
         return ResponseEntity.ok(contractService.createInviteUrl(contractId, userId));
     }
 
+    /** 按邀请码查询合约摘要（公开，用于 WitnessAccept 页面展示）—— 不需要登录 */
+    @GetMapping("/witness-invites/{inviteCode}")
+    public ResponseEntity<Result<com.spring.teamwork.model.VO.InviteSummaryVO>> getInviteInfo(@PathVariable String inviteCode) {
+        return ResponseEntity.ok(contractService.getInviteSummary(inviteCode));
+    }
+
     @PostMapping("/witness-invites/{inviteCode}/accept")
     public ResponseEntity<Result<AcceptInviteVO>> acceptInvite(@PathVariable String inviteCode) {
         Long userId = StpUtil.getLoginIdAsLong();

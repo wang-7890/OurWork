@@ -17,19 +17,19 @@ export function getMyContractsApi(params) {
     .then((data) => normalizePageResult(data))
 }
 
-// 3.4 生成邀请链接
+// 3.4 生成邀请链接 —— 后端实际路径 /api/contracts/{id}/witness-invite
 export function createInviteApi(contractId) {
-  return request.post(`/contracts/${contractId}/invite`)
+  return request.post(`/contracts/${contractId}/witness-invite`)
 }
 
-// 3.5 按邀请码查看合约摘要
+// 3.5 按邀请码查看合约摘要 —— 后端 GET /api/witness-invites/{code}
 export function getInviteInfoApi(inviteCode) {
-  return request.get(`/contracts/invite/${inviteCode}`)
+  return request.get(`/witness-invites/${inviteCode}`)
 }
 
-// 3.5 接受邀请成为见证人
+// 3.5 接受邀请成为见证人 —— 后端实际路径 /api/witness-invites/{code}/accept
 export function acceptInviteApi(inviteCode) {
-  return request.post(`/contracts/invite/${inviteCode}/accept`)
+  return request.post(`/witness-invites/${inviteCode}/accept`)
 }
 
 // 4.1 我的待裁决列表

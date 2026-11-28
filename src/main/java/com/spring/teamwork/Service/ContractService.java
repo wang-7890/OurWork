@@ -19,6 +19,9 @@ public interface ContractService {
 
     Result<WitnessInviteVO> createInviteUrl(Integer contractId, Long userId);
 
+    /** 按邀请码查合约摘要（公开，不需要登录） */
+    Result<com.spring.teamwork.model.VO.InviteSummaryVO> getInviteSummary(String inviteCode);
+
     Result<AcceptInviteVO> accept(String inviteCode, Long userId);
 
     Result<ContractDetailVO.ProofVO> submitProof(Long contractId, ProofRequest request, Long userId);

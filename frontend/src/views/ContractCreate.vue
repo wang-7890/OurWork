@@ -259,7 +259,7 @@ async function handleSubmit() {
     const data = await createContractApi({
       title: form.title,
       category: form.category,
-      acceptCriteria: form.acceptCriteria,
+      description: form.acceptCriteria,   // 后端 DTO 字段叫 description
       deposit: Number(form.deposit),
       deadline: form.deadline
     })

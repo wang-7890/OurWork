@@ -14,6 +14,10 @@ public interface BetContractWitnessMapper extends BaseMapper<BetContractWitness>
 
     @Select("SELECT COUNT(*) FROM bet_contract_witness WHERE contract_id = #{contractId}")
     int countByContractId(@Param("contractId") Long contractId);
+
+    /** 检查某用户是否已是某合约的见证人 */
+    @Select("SELECT COUNT(*) FROM bet_contract_witness WHERE contract_id = #{contractId} AND user_id = #{userId}")
+    int countWitness(@Param("contractId") Integer contractId, @Param("userId") Long userId);
     @Select("SELECT w.user_id AS userId, " +
             "       u.nickname AS nickname, " +
             "       v.verdict AS vote, " +
