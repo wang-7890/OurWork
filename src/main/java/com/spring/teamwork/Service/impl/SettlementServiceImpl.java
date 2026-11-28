@@ -10,6 +10,7 @@ import com.spring.teamwork.model.Entity.*;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.NotificationType;
 import com.spring.teamwork.model.Enum.TransactionType;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class SettlementServiceImpl implements SettlementService {
     @Autowired
@@ -113,7 +115,9 @@ public class SettlementServiceImpl implements SettlementService {
         queryWrapper.last("LIMIT 100");
 
         List<BetContract> betContractList = contractMapper.selectList(queryWrapper);
+        log.info("[定时任务] expireScan 扫描到 {} 个已过期未裁决的合约", betContractList.size());
         for (BetContract betContract : betContractList) {
+            log.info("[定时任务] 正在把合约 id={} title={} 从 ACTIVE → VOTING", betContract.getId(), betContract.getTitle());
             expireOne(betContract);
         }
     }
