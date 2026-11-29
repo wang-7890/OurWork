@@ -108,6 +108,8 @@ export default defineConfig(({ command, mode }) => {
     plugins: [vue(), customMockPlugin(useMock)],
     server: {
       port: 5173,
+      // 允许局域网访问（队友联调时直接打开 http://<你的IP>:5173）
+      host: true,
       proxy: {
         '/api': {
           target: apiTarget,

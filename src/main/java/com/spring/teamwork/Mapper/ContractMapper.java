@@ -22,8 +22,8 @@ public interface ContractMapper extends BaseMapper<BetContract> {
     @Update("UPDATE bet_contract SET status = #{result},settle_result = #{result},settle_at = NOW()" +
             "WHERE id = #{contractId};")
     int updateStatusWhenVoting(@Param("contractId") Long contractId, @Param("result")String result);
-    @Update("UPDATE bet_contract SET status = 'VOTING',updated_at = NOW() WHERE id = #{contractId}" +
-            "AND status = 'ACTIVE' AND is_deleted = 0;")
+    @Update("UPDATE bet_contract SET status = 'VOTING', updated_at = NOW() WHERE id = #{contractId} " +
+            "AND status = 'ACTIVE' AND is_deleted = 0")
     int activeTOVoting(@Param("contractId") Long contractId);
 
     // 诚信档案

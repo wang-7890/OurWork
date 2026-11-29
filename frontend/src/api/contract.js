@@ -24,7 +24,7 @@ export function createInviteApi(contractId) {
 
 // 3.5 按邀请码查看合约摘要
 export function getInviteInfoApi(inviteCode) {
-  return request.get(`/contracts/invite/${inviteCode}`)
+  return request.get(`/witness-invites/${inviteCode}`)
 }
 
 // 3.5 接受邀请成为见证人

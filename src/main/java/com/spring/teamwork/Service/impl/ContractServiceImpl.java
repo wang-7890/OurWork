@@ -20,6 +20,7 @@ import com.spring.teamwork.model.Result;
 import com.spring.teamwork.model.VO.AcceptInviteVO;
 import com.spring.teamwork.model.VO.ContractDetailVO;
 import com.spring.teamwork.model.VO.ContractListVO;
+import com.spring.teamwork.model.VO.WitnessInvitePreviewVO;
 import com.spring.teamwork.model.VO.WitnessInviteVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -179,6 +180,42 @@ public class ContractServiceImpl implements ContractService {
         acceptInviteVO.setContractId(Integer.valueOf(contractId));
         acceptInviteVO.setContractTitle(betContract.getTitle());
         return Result.ok(acceptInviteVO);
+    }
+
+    /**
+     * 见证邀请预览（接受页加载用）：按邀请码返回合约摘要，
+     * 并标记当前用户是否已是见证人 / 是否是创建者，供前端决定按钮状态
+     */
+    @Override
+    public Result<WitnessInvitePreviewVO> previewInvite(String inviteCode, Long userId) {
+        String contractIdStr = stringRedisTemplate.opsForValue().get("contract:invite:" + inviteCode);
+        if (contractIdStr == null) {
+            throw new BizException("邀请码不存在或已过期", 404);
+        }
+        BetContract contract = contractMapper.selectById(Long.valueOf(contractIdStr));
+        if (contract == null) {
+            throw new BizException("合约不存在", 404);
+        }
+
+        SysUser owner = sysUserMapper.selectById(contract.getUserId());
+        List<BetContractWitness> witnessList = betContractWitnessMapper.selectList(
+                new LambdaQueryWrapper<BetContractWitness>()
+                        .eq(BetContractWitness::getContractId, contract.getId()));
+        List<Long> witnessIds = witnessList.stream().map(BetContractWitness::getUserId).toList();
+
+        WitnessInvitePreviewVO vo = new WitnessInvitePreviewVO();
+        vo.setContractId(contract.getId());
+        vo.setTitle(contract.getTitle());
+        vo.setCategory(contract.getCategory());
+        vo.setStatus(contract.getStatus());
+        vo.setAcceptCriteria(contract.getDescription());
+        vo.setOwnerNickname(owner != null ? owner.getNickname() : null);
+        vo.setDeposit(contract.getDeposit());
+        vo.setDeadline(contract.getDeadline());
+        vo.setWitnesses(witnessIds);
+        vo.setAlreadyWitness(witnessIds.contains(userId));
+        vo.setIsOwner(contract.getUserId().equals(userId));
+        return Result.ok(vo);
     }
 
     private WitnessInviteVO buildInviteVO(String inviteCode) {
