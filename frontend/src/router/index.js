@@ -86,29 +86,11 @@ const routes = [
     }
   },
   {
-    path: '/admin/disputes',
-    name: 'AdminDisputes',
-    component: () => import('../views/AdminDisputes.vue'),
-    meta: {
-      title: '争议仲裁',
-      requiresAdmin: true
-    }
-  },
-  {
     path: '/admin/content-audit',
     name: 'AdminContentAudit',
     component: () => import('../views/AdminContentAudit.vue'),
     meta: {
       title: '内容审核',
-      requiresAdmin: true
-    }
-  },
-  {
-    path: '/admin/fake-proof',
-    name: 'AdminFakeProof',
-    component: () => import('../views/AdminFakeProof.vue'),
-    meta: {
-      title: '虚假履约核查',
       requiresAdmin: true
     }
   },

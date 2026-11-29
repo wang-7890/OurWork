@@ -1,22 +1,5 @@
 import request, { normalizePageResult } from './request'
 
-// ==================== 争议仲裁工单 ====================
-export function getDisputesApi(params) {
-  return request.get('/admin/disputes', { params }).then((d) => normalizePageResult(d))
-}
-export function getDisputeDetailApi(id) {
-  return request.get(`/admin/disputes/${id}`)
-}
-export function createDisputeApi(data) {
-  return request.post('/admin/disputes', data)
-}
-export function handleDisputeApi(id, data) {
-  return request.post(`/admin/disputes/${id}/handle`, data)
-}
-export function closeDisputeApi(id) {
-  return request.post(`/admin/disputes/${id}/close`)
-}
-
 // ==================== 内容审核 ====================
 export function getAuditCandidatesApi(params) {
   return request.get('/admin/contracts/audit-candidates', { params }).then((d) => normalizePageResult(d))
@@ -26,17 +9,6 @@ export function getAuditRecordsApi(params) {
 }
 export function auditContractApi(contractId, data) {
   return request.post(`/admin/contracts/${contractId}/audit`, data)
-}
-
-// ==================== 虚假履约核查 ====================
-export function getFakeProofCandidatesApi(params) {
-  return request.get('/admin/contracts/fake-proof-candidates', { params }).then((d) => normalizePageResult(d))
-}
-export function getFakeProofRecordsApi(params) {
-  return request.get('/admin/contracts/fake-proof-records', { params }).then((d) => normalizePageResult(d))
-}
-export function fakeProofAuditApi(contractId, data) {
-  return request.post(`/admin/contracts/${contractId}/fake-proof-audit`, data)
 }
 
 // ==================== 用户/管理员账号管理 ====================
