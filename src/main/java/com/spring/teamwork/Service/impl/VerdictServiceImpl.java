@@ -87,6 +87,7 @@ public class VerdictServiceImpl implements VerdictService {
                             .userId(owner.getId())
                             .nickname(owner.getNickname())
                             .build())
+                    .ownerNickname(owner.getNickname())
                     .build());
         }
 
