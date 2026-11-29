@@ -378,14 +378,9 @@ public class VerdictServiceImpl implements VerdictService {
             throw new BizException("该合约已配置见证人，应由见证人投票裁决", 409);
         }
 
-        // 幂等：防止重复兜底裁决
-        String idemKey = "admin:verdict:idem:" + contractId;
-        Boolean firstTry = stringRedisTemplate.opsForValue().setIfAbsent(idemKey, "1", IDEM_TTL);
-        if (firstTry == null || !firstTry) {
-            throw new BizException("该合约已提交兜底裁决，不可重复", 409);
-        }
-
         // 记录管理员裁决（不入 bet_vote，直接记在合约上的裁决来源/裁决人）
+        // 幂等由 SettlementService.doSettle 内部的状态判断保证：仅 VOTING 才结算，
+        // 已结算的合约状态不再是 VOTING，会自动跳过，无需 Redis 幂等键（避免残留导致重试被拦）。
         ContractStatus targetStatus = verdict == Verdict.SUCCESS
                 ? ContractStatus.SUCCESS : ContractStatus.FAILED;
         settlementService.settle(contractId, targetStatus, VerdictSource.ADMIN, adminId);

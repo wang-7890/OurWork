@@ -67,20 +67,31 @@ public class SettlementServiceImpl implements SettlementService {
     }
 
     private void doSettle(Long contractId, ContractStatus result, VerdictSource source, Long verdictBy) {
+        log.info("[settle] 开始结算 contractId={} result={} source={} verdictBy={}", contractId, result, source, verdictBy);
         BetContract betContract = contractMapper.selectByIdForUpdate(contractId);
-        if (betContract == null || betContract.getStatus() != ContractStatus.VOTING){
+        if (betContract == null) {
+            log.warn("[settle] 合约不存在 contractId={}", contractId);
+            return;
+        }
+        if (betContract.getStatus() != ContractStatus.VOTING){
+            log.warn("[settle] 合约非 VOTING 状态，跳过结算 contractId={} 实际status={}", contractId, betContract.getStatus());
             return;
         }
         Long userId = betContract.getUserId();
         Integer deposit = betContract.getDeposit();
+        SysUser before = sysUserMapper.selectById(userId);
+        log.info("[settle] 合约 userId={} deposit={} 用户frozen={} balance={}", userId, deposit,
+                before != null ? before.getFrozen() : null, before != null ? before.getBalance() : null);
         if(result == ContractStatus.SUCCESS){
             int rows=sysUserMapper.unfreezeDeposit(userId,deposit);
             if(rows==0){
+                log.error("[settle] 解冻失败：冻结金额不足 contractId={} userId={} deposit={}", contractId, userId, deposit);
                 throw new BizException("冻结金额不足，无法解冻，结算终止",409);
             }
         }else {
             int rows=sysUserMapper.deductDeposit(userId,deposit);
             if(rows==0){
+                log.error("[settle] 扣款失败：冻结金额不足 contractId={} userId={} deposit={}", contractId, userId, deposit);
                 throw new BizException("冻结金额不足，无法扣除，结算终止",409);
             }
         }
@@ -101,8 +112,10 @@ public class SettlementServiceImpl implements SettlementService {
         int rows = contractMapper.updateStatusWhenVoting(contractId, result.name(),
                 settleVerdict.name(), source.name(), verdictBy);
         if (rows == 0){
+            log.error("[settle] 更新合约状态影响行数为0 contractId={}", contractId);
             throw new BizException("合约状态已被修改，结算中止", 409);
         }
+        log.info("[settle] 结算成功 contractId={} result={} settleVerdict={}", contractId, result, settleVerdict);
 
         //结算通知
         String resultLabel = (result == ContractStatus.SUCCESS) ? "已履约成功" : "已违约";
