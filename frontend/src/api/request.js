@@ -98,6 +98,24 @@ service.interceptors.response.use(
     }
 
     if (body.code === 401) {
+      // 登录/注册接口自身的 401 是"用户名或密码错误"这类业务错误，原样展示后端文案；
+      // 其他接口的 401 才是会话失效，需要清登录态并跳回登录页
+      const isAuthRequest = /\/auth\/(login|register)/.test(response.config?.url || '')
+
+      if (isAuthRequest) {
+        const message = getBackendMessage(body, '登录失败')
+        showError(message, response.config)
+
+        return Promise.reject(
+          createRequestError(message, {
+            code: body.code,
+            status: response.status,
+            config: response.config,
+            response
+          })
+        )
+      }
+
       handleUnauthorized(response.config)
 
       return Promise.reject(

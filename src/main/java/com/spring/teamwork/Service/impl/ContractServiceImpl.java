@@ -72,6 +72,8 @@ public class ContractServiceImpl implements ContractService {
         queryWrapper.orderByDesc(BetContract::getCreatedAt);
         //分页查询
         Page<BetContract> betContractPage = contractMapper.selectPage(new Page<>(page, size), queryWrapper);
+        // 3.2 列表项的 ownerNickname 平铺冗余：我的合约的创建者就是当前用户，查一次昵称即可
+        String currentUserNickname = sysUserMapper.selectById(userId).getNickname();
         //Entity 映射 VO
         List<ContractListVO> records = betContractPage.getRecords().stream()
                 .map(betContract -> {
@@ -83,6 +85,7 @@ public class ContractServiceImpl implements ContractService {
                     vo.setDeposit(betContract.getDeposit());
                     vo.setDeadline(betContract.getDeadline());
                     vo.setCreatedAt(betContract.getCreatedAt());
+                    vo.setOwnerNickname(currentUserNickname);
                     vo.setWitnessCount(betContractWitnessMapper.countByContractId(betContract.getId()));
                     return vo;
                 }).toList();
@@ -114,6 +117,7 @@ public class ContractServiceImpl implements ContractService {
         ownerVO.setUserId(user.getId());
         ownerVO.setNickname(user.getNickname());
         contractDetailVO.setOwner(ownerVO);
+        contractDetailVO.setOwnerNickname(user.getNickname());
         //组装 witness
         List<ContractDetailVO.WitnessVO> witnessVOList = betContractWitnessMapper.getWitnesses(Long.valueOf(contractId));
         contractDetailVO.setWitnesses(witnessVOList);

@@ -31,6 +31,9 @@ public class VerdictVO {
 
         private OwnerVO owner;
 
+        /** 创建者昵称平铺字段（前端直接读此字段，与 owner.nickname 同值） */
+        private String ownerNickname;
+
         @Data
         @Builder
         @NoArgsConstructor
