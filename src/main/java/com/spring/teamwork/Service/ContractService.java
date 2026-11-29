@@ -16,7 +16,7 @@ public interface ContractService {
 
     Result<PageVO<ContractListVO>> getMyContract(ContractStatus status, Integer page, Integer size, Long userId);
 
-    Result<ContractDetailVO> getContractDetail(Integer contractId);
+    Result<ContractDetailVO> getContractDetail(Integer contractId, Long userId);
 
     Result<WitnessInviteVO> createInviteUrl(Integer contractId, Long userId);
 

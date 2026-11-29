@@ -348,8 +348,18 @@
               <el-icon><Plus /></el-icon>
               添加图片地址
             </el-button>
+            <el-upload
+              :show-file-list="false"
+              accept="image/*"
+              :http-request="handleImageUpload"
+              class="upload-image-button"
+            >
+              <el-button :loading="uploadingImage" type="primary" plain>
+                上传图片
+              </el-button>
+            </el-upload>
             <div class="form-hint">
-              图片上传功能等后端文件接口完成后接入，当前先填写图片地址
+              支持直接上传图片（jpg/png/gif/webp，5MB 以内），或粘贴外部图片地址
             </div>
           </el-form-item>
         </el-form>
@@ -381,6 +391,7 @@ import {
   submitProofApi
 } from '../api/contract'
 import { increaseViewCountApi } from '../api/square'
+import { uploadImageApi } from '../api/upload'
 import { useAuthStore } from '../stores/auth'
 import {
   formatDateTime,
@@ -524,6 +535,23 @@ const proofForm = reactive({
   proofText: '',
   proofImages: []
 })
+
+const uploadingImage = ref(false)
+
+// 本地上传凭证图片：成功后把返回的 URL 追加到图片列表
+async function handleImageUpload({ file }) {
+  uploadingImage.value = true
+
+  try {
+    const data = await uploadImageApi(file)
+    proofForm.proofImages.push(data.url)
+    ElMessage.success('图片上传成功')
+  } catch {
+    // request.js 已统一展示后端错误（类型不允许 / 超出大小等）
+  } finally {
+    uploadingImage.value = false
+  }
+}
 
 const proofRules = {
   proofText: [

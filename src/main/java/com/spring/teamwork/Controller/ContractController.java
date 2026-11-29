@@ -49,7 +49,7 @@ public class ContractController {
 
     @GetMapping("/contracts/{contractId}")
     public ResponseEntity<Result<ContractDetailVO>> contractDetail(@PathVariable Integer contractId) {
-        return ResponseEntity.ok(contractService.getContractDetail(contractId));
+        return ResponseEntity.ok(contractService.getContractDetail(contractId, StpUtil.getLoginIdAsLong()));
     }
 
     @PostMapping("/contracts/{contractId}/witness-invite")

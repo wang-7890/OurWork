@@ -21,9 +21,18 @@ spring:
           max-idle: 8
           min-idle: 2
           max-wait: 3s
+  # 文件上传大小限制（凭证图片等）
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
 
 invite:
   base-url: ${INVITE_BASE_URL:http://localhost:5173}
+
+# 本地上传（凭证图片等）的存储目录（相对应用工作目录）
+app:
+  upload-dir: ${UPLOAD_DIR:uploads}
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml

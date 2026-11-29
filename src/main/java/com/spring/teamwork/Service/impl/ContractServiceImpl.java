@@ -10,11 +10,13 @@ import com.spring.teamwork.model.DTO.ContractCreateRequest;
 import com.spring.teamwork.model.DTO.ProofRequest;
 import com.spring.teamwork.model.Entity.AccTransaction;
 import com.spring.teamwork.model.Entity.BetContract;
+import com.spring.teamwork.model.Entity.BetVote;
 import com.spring.teamwork.model.Entity.BetContractWitness;
 import com.spring.teamwork.model.Entity.SysUser;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.NotificationType;
 import com.spring.teamwork.model.Enum.TransactionType;
+import com.spring.teamwork.model.Enum.Verdict;
 import com.spring.teamwork.model.PageVO;
 import com.spring.teamwork.model.Result;
 import com.spring.teamwork.model.VO.AcceptInviteVO;
@@ -48,6 +50,8 @@ public class ContractServiceImpl implements ContractService {
     private AccTransactionMapper accTransactionMapper;
     @Autowired
     private BetContractWitnessMapper betContractWitnessMapper;
+    @Autowired
+    private BetVoteMapper betVoteMapper;
     @Autowired
     private PlatformTransactionManager transactionManager;
     @Autowired
@@ -93,7 +97,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
-    public Result<ContractDetailVO> getContractDetail(Integer contractId) {
+    public Result<ContractDetailVO> getContractDetail(Integer contractId, Long userId) {
         BetContract betContract = contractMapper.selectById(contractId);
         if(betContract==null){
             throw new BizException("合约不存在",404);
@@ -112,12 +116,15 @@ public class ContractServiceImpl implements ContractService {
         contractDetailVO.setSettleResult(betContract.getSettleResult());
         contractDetailVO.setViewCount(betContract.getViewCount());
         //组装ContractDetailVO的owner部分，从user表里查
+        // 属主账号可能已被清除（如 demo 重置清用户不清合约），必须判空，否则 NPE 导致详情 500
         SysUser user = sysUserMapper.selectById(betContract.getUserId());
         ContractDetailVO.OwnerVO ownerVO = new ContractDetailVO.OwnerVO();
-        ownerVO.setUserId(user.getId());
-        ownerVO.setNickname(user.getNickname());
+        if (user != null) {
+            ownerVO.setUserId(user.getId());
+            ownerVO.setNickname(user.getNickname());
+        }
         contractDetailVO.setOwner(ownerVO);
-        contractDetailVO.setOwnerNickname(user.getNickname());
+        contractDetailVO.setOwnerNickname(user != null ? user.getNickname() : "已注销用户");
         //组装 witness
         List<ContractDetailVO.WitnessVO> witnessVOList = betContractWitnessMapper.getWitnesses(Long.valueOf(contractId));
         contractDetailVO.setWitnesses(witnessVOList);
@@ -127,6 +134,41 @@ public class ContractServiceImpl implements ContractService {
         proofVO.setImages(betContract.getProofImages());
         proofVO.setSubmittedAt(betContract.getProofSubmittedAt());
         contractDetailVO.setProof(proofVO);
+        // 凭证平铺字段（前端详情页模板读平铺，与嵌套 proof 同值）
+        contractDetailVO.setProofSubmitted(betContract.getProofSubmittedAt() != null);
+        contractDetailVO.setProofText(betContract.getProofContent());
+        contractDetailVO.setSubmittedAt(betContract.getProofSubmittedAt());
+        contractDetailVO.setProofImages(betContract.getProofImages());
+        // 验收标准平铺别名（前端读 acceptCriteria）
+        contractDetailVO.setAcceptCriteria(betContract.getDescription());
+        // 当前用户是否已投票（前端"去投票"按钮显隐）
+        // 注意：已是见证人但未投票时 vote 为 null，stream 的 findFirst 不允许 null 元素会抛 NPE，改用循环
+        Verdict myVote = null;
+        for (ContractDetailVO.WitnessVO w : witnessVOList) {
+            if (w.getUserId() != null && w.getUserId().equals(userId)) {
+                myVote = w.getVote();
+                break;
+            }
+        }
+        contractDetailVO.setMyVote(myVote);
+        // 投票统计与明细（与 4.3 接口同数据，前端投票结果卡片读平铺字段）
+        List<BetVote> votes = betVoteMapper.selectList(
+                new LambdaQueryWrapper<BetVote>().eq(BetVote::getContractId, betContract.getId()));
+        int successCnt = (int) votes.stream().filter(v -> v.getVerdict() == Verdict.SUCCESS).count();
+        contractDetailVO.setVoteSummary(ContractDetailVO.VoteSummary.builder()
+                .success(successCnt)
+                .fail(votes.size() - successCnt)
+                .total(votes.size())
+                .build());
+        contractDetailVO.setVoteDetails(votes.stream().map(v -> {
+            SysUser voter = sysUserMapper.selectById(v.getUserId());
+            return ContractDetailVO.VoteDetailItem.builder()
+                    .nickname(voter != null ? voter.getNickname() : null)
+                    .verdict(v.getVerdict())
+                    .comment(v.getComment())
+                    .votedAt(v.getCreatedAt())
+                    .build();
+        }).toList());
         return Result.ok(contractDetailVO);
     }
 
@@ -162,7 +204,18 @@ public class ContractServiceImpl implements ContractService {
         if(betContract == null || betContract.getUserId().equals(userId)){
             throw new BizException("合约不存在或不能见证自己的合约",409);
         }
-        if(betContractWitnessMapper.countByContractId(Long.valueOf(contractId)) >=5){
+        // 幂等：已是见证人则直接返回成功，避免重复接受插入重复记录、重复通知创建者
+        Long cid = Long.valueOf(contractId);
+        Long already = betContractWitnessMapper.selectCount(new LambdaQueryWrapper<BetContractWitness>()
+                .eq(BetContractWitness::getContractId, cid)
+                .eq(BetContractWitness::getUserId, userId));
+        if (already != null && already > 0) {
+            AcceptInviteVO vo = new AcceptInviteVO();
+            vo.setContractId(Integer.valueOf(contractId));
+            vo.setContractTitle(betContract.getTitle());
+            return Result.ok(vo);
+        }
+        if(betContractWitnessMapper.countByContractId(cid) >=5){
             throw new BizException("见证人已经超过5人",409);
         }
         BetContractWitness betContractWitness = new BetContractWitness();

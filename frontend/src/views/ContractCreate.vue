@@ -269,7 +269,7 @@ async function handleSubmit() {
     const data = await createContractApi({
       title: form.title,
       category: form.category,
-      acceptCriteria: form.acceptCriteria,
+      description: form.acceptCriteria,
       deposit: Number(form.deposit),
       deadline: form.deadline
     })

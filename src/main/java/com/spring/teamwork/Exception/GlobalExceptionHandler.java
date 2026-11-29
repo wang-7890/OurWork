@@ -26,6 +26,13 @@ public class GlobalExceptionHandler {
         return Result.fail(400, "请求体格式错误，请检查 JSON 结构与字段类型");
     }
 
+    /** 文件上传超出大小限制（当前 5MB）→ 400 */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public Result<?> handleMaxUploadSize(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        log.warn("[upload] 文件超出大小限制: {}", e.getMessage());
+        return Result.fail(400, "文件超出 5MB 大小限制，请压缩后再上传");
+    }
+
     @ExceptionHandler(Exception.class)   // 兜底的未知异常
     public Result<?> handleUnknown(Exception e) {
         e.printStackTrace(); // 打印堆栈便于排查问题
