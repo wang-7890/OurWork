@@ -44,6 +44,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setNickname(req.getNickname());                           // ← 用注册时传的 nickname
         user.setRole(com.spring.teamwork.model.Enum.Role.USER);       // ← 新注册用户默认普通用户
+        user.setStatus(com.spring.teamwork.model.Enum.UserStatus.NORMAL); // ← 新注册账号默认正常
         user.setBalance(GIFT_AMOUNT);                                  // ← 初始余额 1000
         user.setFrozen(0);
         user.setIsDeleted(0);
@@ -81,6 +82,11 @@ public class UserServiceImpl implements UserService {
         // 不区分"用户不存在"和"密码错误"（防用户名枚举）
         if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             ErrorCode.PASSWORD_WRONG.throwEx();
+        }
+
+        // 封禁账号拦截
+        if (user.getStatus() == com.spring.teamwork.model.Enum.UserStatus.BANNED) {
+            throw new com.spring.teamwork.Exception.common.BizException("账号已被封禁", 403);
         }
 
         StpUtil.login(user.getId());

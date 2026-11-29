@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { TOKEN_KEY } from '../api/request'
+import { useAuthStore } from '../stores/auth'
 
 const routes = [
   {
@@ -80,7 +81,53 @@ const routes = [
     name: 'AdminVerdict',
     component: () => import('../views/AdminVerdict.vue'),
     meta: {
-      title: '兜底裁决'
+      title: '兜底裁决',
+      requiresAdmin: true
+    }
+  },
+  {
+    path: '/admin/disputes',
+    name: 'AdminDisputes',
+    component: () => import('../views/AdminDisputes.vue'),
+    meta: {
+      title: '争议仲裁',
+      requiresAdmin: true
+    }
+  },
+  {
+    path: '/admin/content-audit',
+    name: 'AdminContentAudit',
+    component: () => import('../views/AdminContentAudit.vue'),
+    meta: {
+      title: '内容审核',
+      requiresAdmin: true
+    }
+  },
+  {
+    path: '/admin/fake-proof',
+    name: 'AdminFakeProof',
+    component: () => import('../views/AdminFakeProof.vue'),
+    meta: {
+      title: '虚假履约核查',
+      requiresAdmin: true
+    }
+  },
+  {
+    path: '/admin/users',
+    name: 'AdminUsers',
+    component: () => import('../views/AdminUsers.vue'),
+    meta: {
+      title: '用户管理',
+      requiresAdmin: true
+    }
+  },
+  {
+    path: '/admin/announcements',
+    name: 'AdminAnnouncements',
+    component: () => import('../views/AdminAnnouncements.vue'),
+    meta: {
+      title: '平台公告',
+      requiresAdmin: true
     }
   },
   {
@@ -123,7 +170,7 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (to.meta?.title) {
     document.title = `${to.meta.title} - 微承诺契约平台`
   } else {
@@ -147,6 +194,21 @@ router.beforeEach((to) => {
       query: {
         redirect: to.fullPath
       }
+    }
+  }
+
+  // 管理员页面：前端角色拦截（后端 @SaCheckRole 仍兜底）
+  if (to.meta?.requiresAdmin) {
+    const authStore = useAuthStore()
+    if (!authStore.profile) {
+      try {
+        await authStore.fetchProfile()
+      } catch {
+        return { path: '/square' }
+      }
+    }
+    if (authStore.profile?.role !== 'ADMIN') {
+      return { path: '/square' }
     }
   }
 

@@ -21,7 +21,15 @@
           <el-menu-item v-if="authStore.isLoggedIn" index="/contract/create">发起契约</el-menu-item>
           <el-menu-item v-if="authStore.isLoggedIn" index="/voting">待裁决</el-menu-item>
           <el-menu-item v-if="authStore.isLoggedIn" index="/my-verdicts">我的裁决</el-menu-item>
-          <el-menu-item v-if="authStore.isAdmin" index="/admin/verdicts">兜底裁决</el-menu-item>
+          <el-sub-menu v-if="authStore.isAdmin" index="/admin">
+            <template #title>管理后台</template>
+            <el-menu-item index="/admin/verdicts">兜底裁决</el-menu-item>
+            <el-menu-item index="/admin/disputes">争议仲裁</el-menu-item>
+            <el-menu-item index="/admin/content-audit">内容审核</el-menu-item>
+            <el-menu-item index="/admin/fake-proof">虚假履约核查</el-menu-item>
+            <el-menu-item index="/admin/users">用户管理</el-menu-item>
+            <el-menu-item index="/admin/announcements">平台公告</el-menu-item>
+          </el-sub-menu>
           <el-menu-item v-if="authStore.isLoggedIn && isMockMode" index="/demo/control">演示控制</el-menu-item>
         </el-menu>
 
@@ -95,7 +103,7 @@ const activeMenu = computed(() => {
   if (path.startsWith('/contract/') || path.startsWith('/square')) return '/square'
   if (path.startsWith('/voting')) return '/voting'
   if (path.startsWith('/my-verdicts')) return '/my-verdicts'
-  if (path.startsWith('/admin/verdicts')) return '/admin/verdicts'
+  if (path.startsWith('/admin')) return '/admin'
   return path
 })
 

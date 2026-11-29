@@ -23,6 +23,10 @@ public enum ErrorCode {
     // 409 冲突
     USERNAME_EXISTS(409, "用户名已被注册"),
     BALANCE_NOT_ENOUGH(409, "余额不足"),
+    CONTRACT_TAKEN_DOWN(409, "合约已下架"),
+
+    // 403 账号状态
+    USER_BANNED(403, "账号已被封禁"),
 
     // 500 服务器
     SERVER_ERROR(500, "服务器内部错误");

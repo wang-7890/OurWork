@@ -59,7 +59,7 @@ public class CreditServiceImpl implements CreditService {
         }
 
         int totalDeducted = accTransactionMapper.countDeducted(userId);
-        RiskLevel riskLevel = calcRiskLevel(fail, settled, totalDeducted);
+        RiskLevel riskLevel = merge(user.getManualRiskLevel(), calcRiskLevel(fail, settled, totalDeducted));
         List<CreditVO.RecentContract> recent = contractMapper.selectRecent(userId, 5);
         return CreditVO.Profile.builder()
                 .userId(user.getId())
@@ -97,6 +97,20 @@ public class CreditServiceImpl implements CreditService {
             return RiskLevel.HIGH;
         }
         if (failRate >= 0.2) {
+            return RiskLevel.MEDIUM;
+        }
+        return RiskLevel.LOW;
+    }
+
+    /** 人工标记等级与计算等级取更高者（HIGH > MEDIUM > LOW） */
+    private RiskLevel merge(RiskLevel manual, RiskLevel computed) {
+        if (manual == null) {
+            return computed;
+        }
+        if (manual == RiskLevel.HIGH || computed == RiskLevel.HIGH) {
+            return RiskLevel.HIGH;
+        }
+        if (manual == RiskLevel.MEDIUM || computed == RiskLevel.MEDIUM) {
             return RiskLevel.MEDIUM;
         }
         return RiskLevel.LOW;

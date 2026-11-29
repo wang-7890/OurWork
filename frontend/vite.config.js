@@ -5,10 +5,12 @@ import mockContract from './src/mock/contract.js'
 import mockDemo from './src/mock/demo.js'
 import mockNotification from './src/mock/notification.js'
 import mockUser from './src/mock/user.js'
+import mockAdmin from './src/mock/admin.js'
 
 // 复用 src/mock 下的接口定义，替代 vite-plugin-mock
 const mockModules = [
   ...mockAuth,
+  ...mockAdmin,
   ...mockContract,
   ...mockDemo,
   ...mockNotification,

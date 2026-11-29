@@ -5,9 +5,9 @@
 -- 3) settle_result 语义统一为 Verdict 取值 SUCCESS/FAIL（历史数据为 FAILED 的迁移为 FAIL）
 -- 用法：mysql -u root -p --default-character-set=utf8mb4 bet_platform < sql/migration_verdict.sql
 -- =============================================================
-
 ALTER TABLE sys_user
-  ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER/ADMIN' AFTER avatar;
+    ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER/AD
+MIN' AFTER avatar;
 
 ALTER TABLE bet_contract
   ADD COLUMN verdict_source VARCHAR(20) NULL COMMENT '裁决来源：WITNESS/ADMIN' AFTER settle_result,

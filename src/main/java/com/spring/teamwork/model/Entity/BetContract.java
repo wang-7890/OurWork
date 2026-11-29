@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.spring.teamwork.model.Enum.ContractAuditStatus;
 import com.spring.teamwork.model.Enum.ContractCategory;
 import com.spring.teamwork.model.Enum.ContractStatus;
 import com.spring.teamwork.model.Enum.Verdict;
@@ -54,4 +55,10 @@ public class BetContract extends BaseEntity {
 
     @TableLogic
     private Integer isDeleted;
+
+    /** 审核状态：NORMAL / TAKEN_DOWN */
+    private ContractAuditStatus auditStatus;
+
+    /** 下架原因摘要 */
+    private String auditReason;
 }

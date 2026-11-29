@@ -8,6 +8,7 @@ import com.spring.teamwork.Service.SquareService;
 import com.spring.teamwork.model.DTO.SquareQueryRequest;
 import com.spring.teamwork.model.Entity.BetContract;
 import com.spring.teamwork.model.Entity.SysUser;
+import com.spring.teamwork.model.Enum.ContractAuditStatus;
 import com.spring.teamwork.model.PageVO;
 import com.spring.teamwork.model.VO.SquareContractItemVO;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class SquareServiceImpl implements SquareService {
             qw.eq(BetContract::getStatus, req.getStatus());
         }
         qw.eq(BetContract::getIsDeleted, 0);
+        qw.eq(BetContract::getAuditStatus, ContractAuditStatus.NORMAL);  // 排除管理员已下架合约
         qw.orderByDesc(BetContract::getCreatedAt);
 
         Page<BetContract> contractPage = contractMapper.selectPage(
