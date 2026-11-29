@@ -26,13 +26,14 @@ public class NoticeController {
         return Result.ok(noticeService.getUnreadCount(StpUtil.getLoginIdAsLong()));
     }
 
-    /** 通知列表（8.2） */
+    /** 通知列表（8.2），read 可选：true 只看待读已读 / false 只看未读 */
     @GetMapping
     public Result<PageVO<NotificationVO>> list(
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size) {
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) Boolean read) {
         size = Math.min(size, 50);
-        return Result.ok(noticeService.pageQuery(StpUtil.getLoginIdAsLong(), page, size));
+        return Result.ok(noticeService.pageQuery(StpUtil.getLoginIdAsLong(), page, size, read));
     }
 
     /** 标记已读（8.3）：ids 数组 或 all=true */

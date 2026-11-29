@@ -39,10 +39,11 @@ public class NoticeServiceImpl implements NoticeService {
     }
 
     @Override
-    public PageVO<NotificationVO> pageQuery(Long userId, Integer page, Integer size) {
+    public PageVO<NotificationVO> pageQuery(Long userId, Integer page, Integer size, Boolean read) {
         Page<SysNotification> pageParam = new Page<>(page, size);
         LambdaQueryWrapper<SysNotification> qw = new LambdaQueryWrapper<>();
         qw.eq(SysNotification::getUserId, userId)
+                .eq(read != null, SysNotification::getIsRead, read)
                 .orderByDesc(SysNotification::getCreatedAt);   // 最新的排前面
 
         Page<SysNotification> result = sysNotificationMapper.selectPage(pageParam, qw);

@@ -218,7 +218,8 @@ async function loadPending() {
   loadError.value = false
 
   try {
-    contracts.value = await getPendingVotesApi()
+    const data = await getPendingVotesApi()
+    contracts.value = data.records
   } catch {
     // 区分“加载失败”与“确实没有待裁决合约”，失败时展示重试入口
     contracts.value = []

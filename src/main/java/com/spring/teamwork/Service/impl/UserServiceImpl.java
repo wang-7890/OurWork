@@ -25,11 +25,19 @@ public class UserServiceImpl implements UserService {
     /** 注册赠送金额（接口文档 2.1 + 数据库文档 2.1：注册即送 1000 币） */
     private static final int GIFT_AMOUNT = 1000;                     // ← 新增常量
 
+    // ==================== 个人资料 ====================
+    @Override
+    public void updateNickname(Long userId, String nickname) {
+        SysUser update = new SysUser();
+        update.setId(userId);
+        update.setNickname(nickname);
+        sysUserMapper.updateById(update);
+    }
+
     // ==================== 注册 ====================
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserVO.RegisterVO register(AuthRequest.RegisterRequest req) {
-
         // 1. 用户名查重
         Long count = sysUserMapper.selectCount(
                 new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, req.getUsername())

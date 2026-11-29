@@ -1,7 +1,9 @@
 package com.spring.teamwork.Controller;
+import cn.dev33.satoken.stp.StpUtil;
 import com.spring.teamwork.Service.UserService;
 
 import com.spring.teamwork.model.DTO.AuthRequest;
+import com.spring.teamwork.model.DTO.UpdateProfileRequest;
 import com.spring.teamwork.model.Result;
 import com.spring.teamwork.model.VO.UserVO;
 import jakarta.validation.Valid;
@@ -45,5 +47,12 @@ public class AuthController {
     @GetMapping("/profile")
     public Result<UserVO.UserProfileVO> profile() {
         return Result.ok(userService.getCurrentUserProfile());
+    }
+
+    /** 修改个人资料（当前仅支持昵称） */
+    @PutMapping("/profile")
+    public Result<Void> updateProfile(@Valid @RequestBody UpdateProfileRequest req) {
+        userService.updateNickname(StpUtil.getLoginIdAsLong(), req.getNickname());
+        return Result.ok();
     }
 }

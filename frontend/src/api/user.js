@@ -7,7 +7,7 @@ export function getMyStatsApi() {
 
 // 6.2 修改个人资料（昵称）
 export function updateProfileApi(data) {
-  return request.put('/user/profile', data)
+  return request.put('/auth/profile', data)
 }
 
 // 5.1 我的资金流水（分页结构统一归一化）

@@ -15,7 +15,7 @@ public interface NoticeService {
     NoticeUnreadCountVO getUnreadCount(Long userId);
 
     /** 分页查询我的通知（接口文档 8.2） */
-    PageVO<NotificationVO> pageQuery(Long userId, Integer page, Integer size);
+    PageVO<NotificationVO> pageQuery(Long userId, Integer page, Integer size, Boolean read);
 
     /** 批量标记已读（接口文档 8.3：ids 数组） */
     void markRead(Long userId, List<Long> ids);

@@ -7,6 +7,9 @@ import com.spring.teamwork.model.VO.UserVO;
 
 public interface UserService {
 
+    /** 修改昵称（PUT /api/auth/profile） */
+    void updateNickname(Long userId, String nickname);
+
     /** 注册：用户名查重 → BCrypt 加密 → 插入 */
     UserVO.RegisterVO register(AuthRequest.RegisterRequest req);
 
