@@ -41,7 +41,7 @@
     <div v-loading="statsLoading" class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">发起合约</span>
-        <strong class="stat-value">{{ stats.createdCount ?? 0 }}</strong>
+        <strong class="stat-value">{{ stats.totalContracts ?? 0 }}</strong>
       </div>
       <div class="stat-card">
         <span class="stat-label">参与见证</span>
@@ -53,7 +53,7 @@
       </div>
       <div class="stat-card">
         <span class="stat-label">履约失败</span>
-        <strong class="stat-value danger">{{ stats.failedCount ?? 0 }}</strong>
+        <strong class="stat-value danger">{{ stats.failCount ?? 0 }}</strong>
       </div>
       <div class="stat-card highlight">
         <span class="stat-label">履约率</span>

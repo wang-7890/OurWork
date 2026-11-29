@@ -2,7 +2,7 @@ import request, { normalizePageResult } from './request'
 
 // 6.1 个人诚信统计
 export function getMyStatsApi() {
-  return request.get('/user/stats')
+  return request.get('/profile/credit')
 }
 
 // 6.2 修改个人资料（昵称）

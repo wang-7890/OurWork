@@ -398,8 +398,10 @@ const detail = ref(null)
 
 const currentUserId = computed(() => authStore.profile?.userId ?? null)
 
+// 后端 ContractDetailVO 的结构是 owner: { userId, nickname }（接口文档 3.3），
+// 不是平铺的 ownerUserId，这里必须取 owner.userId 判断是否为创建者
 const isOwner = computed(
-  () => Boolean(currentUserId.value) && detail.value?.ownerUserId === currentUserId.value
+  () => Boolean(currentUserId.value) && detail.value?.owner?.userId === currentUserId.value
 )
 
 const isWitness = computed(() =>

@@ -84,6 +84,7 @@
               format="YYYY-MM-DD HH:mm:ss"
               value-format="YYYY-MM-DD HH:mm:ss"
               :disabled-date="disabledPastDate"
+              :shortcuts="deadlineShortcuts"
               :clearable="false"
             />
             <div class="field-hint">截止时间到达后，合约将进入见证人投票裁决阶段</div>
@@ -245,6 +246,15 @@ function disabledPastDate(date) {
   today.setHours(0, 0, 0, 0)
   return date.getTime() < today.getTime()
 }
+
+// 调试友好：常用截止时间一键选择（接口文档 3.1：截止时间只需晚于当前时间，演示模式允许 1 分钟后）
+const deadlineShortcuts = [
+  { text: '1分钟后', value: () => new Date(Date.now() + 60 * 1000) },
+  { text: '5分钟后', value: () => new Date(Date.now() + 5 * 60 * 1000) },
+  { text: '30分钟后', value: () => new Date(Date.now() + 30 * 60 * 1000) },
+  { text: '1小时后', value: () => new Date(Date.now() + 60 * 60 * 1000) },
+  { text: '1天后', value: () => new Date(Date.now() + 24 * 60 * 60 * 1000) }
+]
 
 async function handleSubmit() {
   const valid = await formRef.value.validate().catch(() => false)

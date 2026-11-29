@@ -1,10 +1,10 @@
 package com.spring.teamwork.common;
 
+import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -38,8 +39,25 @@ public class JacksonConfig {
 
         // 2. LocalDateTime 序列化：对象 → "2026-11-25 10:00:00"
         timeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(DATETIME_FORMATTER));
-        // 3. LocalDateTime 反序列化：前端传字符串 → LocalDateTime
-        timeModule.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(DATETIME_FORMATTER));
+        // 3. LocalDateTime 反序列化：优先按文档格式（yyyy-MM-dd HH:mm:ss）解析，
+        //    兼容 ISO 格式（2026-12-30T23:59:59，JS Date.toISOString 的产出）——
+        //    只认一种格式时，客户端传另一种会直接 500，代价远超收益
+        timeModule.addDeserializer(LocalDateTime.class, new JsonDeserializer<LocalDateTime>() {
+            @Override
+            public LocalDateTime deserialize(com.fasterxml.jackson.core.JsonParser p,
+                                             com.fasterxml.jackson.databind.DeserializationContext ctxt)
+                    throws IOException {
+                String text = p.getText().trim();
+                if (text.isEmpty()) {
+                    return null;
+                }
+                try {
+                    return LocalDateTime.parse(text, DATETIME_FORMATTER);
+                } catch (java.time.format.DateTimeParseException e) {
+                    return LocalDateTime.parse(text, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+                }
+            }
+        });
 
         // 4. LocalDate 序列化（有些场景可能只用到日期）
         timeModule.addSerializer(LocalDate.class, new LocalDateSerializer(DATE_FORMATTER));

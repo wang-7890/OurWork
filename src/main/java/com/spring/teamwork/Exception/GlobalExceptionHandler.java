@@ -19,6 +19,13 @@ public class GlobalExceptionHandler {
         return Result.fail(e.getCode(), e.getMessage());
     }
 
+    /** 请求体解析失败（JSON 格式错、字段类型不匹配、时间格式不合法等）→ 400 */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public Result<?> handleNotReadable(org.springframework.http.converter.HttpMessageNotReadableException e) {
+        log.warn("[request] 请求体解析失败: {}", e.getMessage());
+        return Result.fail(400, "请求体格式错误，请检查 JSON 结构与字段类型");
+    }
+
     @ExceptionHandler(Exception.class)   // 兜底的未知异常
     public Result<?> handleUnknown(Exception e) {
         e.printStackTrace(); // 打印堆栈便于排查问题

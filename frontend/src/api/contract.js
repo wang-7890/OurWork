@@ -19,7 +19,7 @@ export function getMyContractsApi(params) {
 
 // 3.4 生成邀请链接
 export function createInviteApi(contractId) {
-  return request.post(`/contracts/${contractId}/invite`)
+  return request.post(`/contracts/${contractId}/witness-invite`)
 }
 
 // 3.5 按邀请码查看合约摘要
@@ -29,7 +29,7 @@ export function getInviteInfoApi(inviteCode) {
 
 // 3.5 接受邀请成为见证人
 export function acceptInviteApi(inviteCode) {
-  return request.post(`/contracts/invite/${inviteCode}/accept`)
+  return request.post(`/witness-invites/${inviteCode}/accept`)
 }
 
 // 4.1 我的待裁决列表
