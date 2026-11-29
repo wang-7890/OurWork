@@ -557,8 +557,8 @@ async function handleSubmitProof() {
 
   try {
     await submitProofApi(route.params.id, {
-      proofText: proofForm.proofText,
-      proofImages: proofForm.proofImages.filter((url) => url)
+      content: proofForm.proofText,
+      images: proofForm.proofImages.filter((url) => url)
     })
 
     ElMessage.success('凭证提交成功')

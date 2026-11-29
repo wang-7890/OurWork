@@ -40,7 +40,7 @@
         v-for="item in notifications"
         :key="item.notificationId"
         class="notice-item"
-        :class="{ unread: !item.isRead, clickable: Boolean(item.relatedContractId) }"
+        :class="{ unread: !item.read, clickable: Boolean(item.contractId) }"
         @click="handleItemClick(item)"
       >
         <div class="notice-icon" :class="`icon-${item.type.toLowerCase()}`">
@@ -60,7 +60,7 @@
               {{ typeMeta[item.type]?.text || '系统通知' }}
             </el-tag>
             <h2 class="notice-title">{{ item.title }}</h2>
-            <span v-if="!item.isRead" class="unread-dot"></span>
+            <span v-if="!item.read" class="unread-dot"></span>
           </div>
 
           <p class="notice-content">{{ item.content }}</p>
@@ -71,7 +71,7 @@
               {{ formatDateTime(item.createdAt) }}
             </span>
             <el-button
-              v-if="item.relatedContractId"
+              v-if="item.contractId"
               text
               type="primary"
               class="detail-link"
@@ -168,18 +168,18 @@ function handlePageChange({ page: nextPage, size }) {
 
 async function handleItemClick(item) {
   // 未读通知点击后先标记已读，同步铃铛角标，再决定是否跳转
-  if (!item.isRead) {
+  if (!item.read) {
     try {
       const result = await markNotificationReadApi(item.notificationId)
-      item.isRead = true
+      item.read = true
       authStore.setUnreadCount(result?.unreadCount ?? authStore.unreadCount - 1)
     } catch {
       return
     }
   }
 
-  if (item.relatedContractId) {
-    router.push(`/contract/${item.relatedContractId}`)
+  if (item.contractId) {
+    router.push(`/contract/${item.contractId}`)
   }
 }
 
@@ -192,7 +192,7 @@ async function handleMarkAllRead() {
 
     // 当前列表内的未读项就地更新，避免整页重新加载带来的闪烁
     notifications.value.forEach((item) => {
-      item.isRead = true
+      item.read = true
     })
 
     ElMessage.success('全部通知已标记为已读')

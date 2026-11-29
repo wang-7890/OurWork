@@ -75,16 +75,39 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { ArrowDown, Bell, Wallet } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
+import { getUnreadCountApi } from '../api/notification'
 import { formatMoney } from '../utils/contract'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+
+// 铃铛未读红点：/auth/profile 不返回未读数，须单独拉取 8.1 未读数接口；
+// 登录后拉一次，之后每 30s 轮询（与后端定时任务节奏一致）
+async function refreshUnreadCount() {
+  if (!authStore.isLoggedIn) return
+
+  try {
+    const data = await getUnreadCountApi()
+    authStore.setUnreadCount(Number(data?.count || 0))
+  } catch {
+    // 轮询失败静默，下一轮再试
+  }
+}
+
+let unreadTimer = null
+onMounted(() => {
+  refreshUnreadCount()
+  unreadTimer = setInterval(refreshUnreadCount, 30000)
+})
+onBeforeUnmount(() => {
+  if (unreadTimer) clearInterval(unreadTimer)
+})
 const isMockMode = import.meta.env.VITE_USE_MOCK === 'true'
 
 const activeMenu = computed(() => {
