@@ -66,6 +66,7 @@ public class SquareServiceImpl implements SquareService {
                     .category(c.getCategory())
                     .status(c.getStatus())
                     .nickname(owner.getNickname())
+                    .deposit(c.getDeposit())
                     .witnessCount(witnessCount)
                     .viewCount(viewCount)
                     .deadline(c.getDeadline())

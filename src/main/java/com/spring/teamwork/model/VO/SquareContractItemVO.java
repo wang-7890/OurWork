@@ -18,6 +18,7 @@ public class SquareContractItemVO {
     private ContractCategory category;
     private ContractStatus status;
     private String nickname;         // 创建者昵称
+    private Integer deposit;         // 押金金额
     private Integer witnessCount;    // 当前见证人数
     private Integer viewCount;       // 围观数
     private LocalDateTime deadline;
