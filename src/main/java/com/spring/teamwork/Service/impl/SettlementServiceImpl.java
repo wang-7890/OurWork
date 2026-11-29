@@ -55,12 +55,16 @@ public class SettlementServiceImpl implements SettlementService {
     public void settle(Long contractId, ContractStatus result, VerdictSource source, Long verdictBy) {
         Boolean ok = stringRedisTemplate.opsForValue().setIfAbsent("contract:settle:lock:"+contractId,"1", Duration.ofSeconds(10));
         if (!Boolean.TRUE.equals(ok)){
-            System.out.println("合约 " + contractId + " 正被其他路径结算，跳过");
+            log.warn("[settle] 结算锁被占用，跳过 contractId={}", contractId);
             return;
         }
+        log.info("[settle] 拿到结算锁 contractId={}", contractId);
         try {
             TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
             transactionTemplate.executeWithoutResult(status -> doSettle(contractId, result, source, verdictBy));
+        } catch (Exception e) {
+            log.error("[settle] 结算异常 contractId={}", contractId, e);
+            throw e;
         } finally {
             stringRedisTemplate.delete("contract:settle:lock:"+contractId);
         }

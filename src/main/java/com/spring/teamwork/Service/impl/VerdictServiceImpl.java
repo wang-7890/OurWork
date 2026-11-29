@@ -184,6 +184,8 @@ public class VerdictServiceImpl implements VerdictService {
         // ---- 实时计票 + 判断裁决条件 ----
         VerdictVO.VoteResponse.VoteCount count = buildVoteCount(contractId);
         int totalWitnesses = betContractWitnessMapper.countByContractId(contractId);
+        log.info("[vote] 计票 contractId={} 见证人总数={} success={} fail={} total={}",
+                contractId, totalWitnesses, count.getSuccess(), count.getFail(), count.getTotal());
 
         boolean shouldSettle = false;
         Verdict settleResult = null;
