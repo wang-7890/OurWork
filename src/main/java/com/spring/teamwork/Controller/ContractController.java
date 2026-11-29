@@ -10,7 +10,6 @@ import com.spring.teamwork.model.Result;
 import com.spring.teamwork.model.VO.AcceptInviteVO;
 import com.spring.teamwork.model.VO.ContractDetailVO;
 import com.spring.teamwork.model.VO.ContractListVO;
-import com.spring.teamwork.model.VO.WitnessInvitePreviewVO;
 import com.spring.teamwork.model.VO.WitnessInviteVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -64,11 +63,7 @@ public class ContractController {
         return ResponseEntity.ok(contractService.accept(inviteCode, userId));
     }
 
-    /** 见证邀请预览（接受页加载用，内部接口；文档未收录，联调补充） */
-    @GetMapping("/witness-invites/{inviteCode}")
-    public ResponseEntity<Result<WitnessInvitePreviewVO>> invitePreview(@PathVariable String inviteCode) {
-        return ResponseEntity.ok(contractService.previewInvite(inviteCode, StpUtil.getLoginIdAsLong()));
-    }
+
 
     @PostMapping("/contracts/{contractId}/proof")
     public ResponseEntity<Result<ContractDetailVO.ProofVO>> submit(@PathVariable Long contractId, @RequestBody @Validated ProofRequest request) {
