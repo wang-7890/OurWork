@@ -1,4 +1,4 @@
-# 微承诺对赌平台 · 前端
+# 微承诺契约平台 · 前端
 
 Vue 3 + Vite + Element Plus + Pinia，内置 Mock 层，无需后端即可开发联调全部页面。
 
