@@ -43,3 +43,4 @@ frontend/dist/
 
 # 前端构建产物（部署时由 npm run build 生成）
 src/main/resources/static/
+/deploy.sh
